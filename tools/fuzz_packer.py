@@ -21,7 +21,8 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             b = b[:random.randrange(0, len(b))]
         open(i_, "wb").write(b)
-        r = subprocess.run([os.path.join(ROOT, "build/packer"), i_, o_, "5a3c91e7"], capture_output=True, text=True, env=env)
+        flags = [f for f in ("-b", "-a", "-i") if random.random() < 0.5]  # exercise L2/L3 parsing on mutated headers too
+        r = subprocess.run([os.path.join(ROOT, "build/packer")] + flags + [i_, o_, "5a3c91e7"], capture_output=True, text=True, env=env)
         if "Sanitizer" in r.stderr or "runtime error" in r.stderr or r.returncode not in (0, 1):
             keep = os.path.join(ROOT, "build", f"fuzz_crash_{seed}_{n}.exe"); open(keep, "wb").write(b)
             sys.exit(f"FAIL iter {n} rc {r.returncode}, input kept at {keep}\n{r.stderr[:400]}")

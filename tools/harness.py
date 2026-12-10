@@ -43,8 +43,8 @@ def pack(layer, src, dst):
         if r.returncode != 0:
             return None
         return {"key": None, "oep_rva": score(src, src)["orig_oep_rva"], "text_len": None}
-    assert layer in ("L1", "L2"), "only L1, L2 and UPX exist so far"
-    flags = ["-a"] if layer == "L2" else []  # L2 = L1 + anti-debug, so L1 vs L2 is the ablation
+    assert layer in ("L1", "L2", "L3"), "only L1, L2, L3 and UPX exist so far"
+    flags = {"L2": ["-a"], "L3": ["-i"]}.get(layer, [])  # each layer is L1 plus one toggle, so L1 vs L2/L3 is the ablation
     r = subprocess.run([os.path.join(ROOT, "build/packer")] + flags + [src, dst, KEY], capture_output=True, text=True, timeout=30, check=True)
     return json.loads(r.stdout)
 
@@ -102,14 +102,14 @@ def run_oracle(packed, work, info):
 
 
 # name: (mode, fn, layers it applies to). upx -d reads the file and never runs it, so its mode is static.
-TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1", "L2"}),
+TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1", "L2", "L3"}),
          "unipacker": ("emulated", run_unipacker, None), "unipacker+wx": ("emulated", run_unipacker_wx, None), "upx-d": ("static", run_upx_d, None)}
-LAYER_KIND = {"L1": "ours", "L2": "ours", "UPX": "known"}
+LAYER_KIND = {"L1": "ours", "L2": "ours", "L3": "ours", "UPX": "known"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tools", default="null,oracle,unipacker,unipacker+wx,upx-d"); ap.add_argument("--layers", default="L1,L2,UPX")
+    ap.add_argument("--tools", default="null,oracle,unipacker,unipacker+wx,upx-d"); ap.add_argument("--layers", default="L1,L2,L3,UPX")
     ap.add_argument("--out", default=os.path.join(ROOT, "results/matrix.json"))
     a = ap.parse_args()
     rows = []
