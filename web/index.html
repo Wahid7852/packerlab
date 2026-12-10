@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>packerlab</title>
+<meta name="description" content="own-built packers, benchmarked against unpackers, with a cause for every failure">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="./">packerlab</a>
+  <p class="mono muted" id="status">reading matrix.json</p>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="headline">
+    <div class="copy">
+      <p class="mono muted" id="kicker"></p>
+      <h1 id="headline">&nbsp;</h1>
+      <p class="lede" id="lede"></p>
+      <dl class="stats" id="stats"></dl>
+    </div>
+
+    <figure class="plate" id="plate">
+      <figcaption class="mono muted" id="plate-title">plate 1</figcaption>
+      <div class="timeline" id="timeline" aria-hidden="true">
+        <i class="tick" style="left:30%"><span>S0<em> stub entered</em></span></i>
+        <i class="tick" style="left:55%"><span>S3<em> .text decrypted</em></span></i>
+        <i class="tick" style="left:80%"><span>S4<em> tail jump</em></span></i>
+        <b class="marker" id="marker-sel"><span id="marker-sel-label"></span></b>
+        <b class="marker marker-ref" id="marker-ref"><span>oracle (known key)</span></b>
+      </div>
+      <div class="stage">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <ul class="slab-labels" id="slab-labels"></ul>
+        <p class="mono muted nogl" id="nogl" hidden>webgl is off here, so the 3d plate is skipped. the matrix below is unaffected.</p>
+      </div>
+      <p class="sr-only" id="plate-alt"></p>
+    </figure>
+  </section>
+
+  <section class="matrix-section" aria-labelledby="matrix-title">
+    <div class="rule-top"></div>
+    <div class="matrix-head">
+      <h2 id="matrix-title">the matrix</h2>
+      <p class="mono muted">layer x tool // the verdict is the cause label, not pass or fail</p>
+    </div>
+    <p class="mono muted legend">○ control that failed · ● recovered · <b>●</b> failed with a cause (full label below)</p>
+    <div class="matrix-scroll"><table class="matrix" id="matrix"></table></div>
+  </section>
+
+  <section class="detail" aria-live="polite" id="detail"></section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

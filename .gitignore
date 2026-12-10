@@ -10,3 +10,4 @@ results/runs/
 .wine/
 src/stub_blob.h
 build/
+.playwright-mcp/
