@@ -1,5 +1,5 @@
 /* packerlab L1 packer: XOR the .text of a 32-bit PE, add a stub section, hook entry and TLS callbacks.
- * Benign research tool. Usage: packer [-b] <in.exe> <out.exe> [hexkey32]   (-b: stub writes stage beacons to packerlab.bcn)
+ * Benign research tool. Usage: packer [-b] [-a] <in.exe> <out.exe> [hexkey32]   (-b: stub writes stage beacons to packerlab.bcn, -a: L2 anti-debug check)
  * Limits (documented, deliberate): x86 only, no ASLR (DYNAMICBASE cleared, preferred base must be free),
  * .text becomes writable instead of calling VirtualProtect. If the loader ever rebases the image, relocations hit the
  * encrypted .text and the stub's absolute VAs are not in the reloc table, so the output crashes (not detected here).
@@ -40,8 +40,8 @@ static int rva2off(uint32_t rva, size_t need, size_t *off) {
 
 int main(int argc, char **argv) {
     uint32_t beacon = 0;
-    if (argc > 1 && !strcmp(argv[1], "-b")) { beacon = 1; argc--; argv++; }
-    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] in.exe out.exe [hexkey32]\n"); return 2; }
+    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a"))) { beacon |= argv[1][1] == 'b' ? 1 : 2; argc--; argv++; } /* flags word: bit0 beacons, bit1 L2 anti-debug */
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] in.exe out.exe [hexkey32]\n"); return 2; }
     uint32_t key;
     if (argc == 4) {
         char *end; errno = 0; unsigned long long k = strtoull(argv[3], &end, 16);
@@ -150,7 +150,7 @@ int main(int argc, char **argv) {
     if (fwrite(buf, 1, len, o) != len || fclose(o)) { remove(tmp); die("write output"); }
     if (rename(tmp, argv[2])) { remove(tmp); die("rename output"); }
     printf("{\"key\":\"%08x\",\"text_rva\":%u,\"text_len\":%u,\"oep_rva\":%u,\"stub_entry_rva\":%u,\"stub_tls_cb_rva\":%u,"
-           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s}\n",
-           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb, beacon ? "true" : "false");
+           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s}\n",
+           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb, beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false");
     return 0;
 }

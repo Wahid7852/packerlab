@@ -1,12 +1,12 @@
 /* packerlab stub, x86, freestanding and position independent. benign research code.
  * Layout of the flat blob: params (40 bytes), stub_tls_cb, stub_entry, C helpers, stub_end.
  * No imports: with the beacon flag set it finds kernelbase/kernel32 by walking the PEB and appends
- * 8-byte {stage, tsc_lo} records to packerlab.bcn in the cwd. Stages: 0 entered, 3 decrypted, 4 tail jump.
+ * 8-byte {stage, tsc_lo} records to packerlab.bcn in the cwd. Stages: 0 entered, 1 anti-debug checked (L2 only), 3 decrypted, 4 tail jump.
  * Forwarded exports are not followed (kernelbase exports are real functions; kernel32 is the fallback).
  * Known limit: params.done is set before decrypting, so a thread attaching mid-decrypt would run encrypted code.
  * Setting it after would double-decrypt, a lock is the real fix. Process attach is single threaded. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-struct params { u32 done, text_va, text_len, key, oep_va, flags, cf, wf, ch, resv; };
+struct params { u32 done, text_va, text_len, key, oep_va, flags, cf, wf, ch, resv; }; /* resv holds ExitProcess */
 
 __asm__(
     ".intel_syntax noprefix\n"
@@ -50,6 +50,7 @@ __asm__(
 #define H_CREATEFILEA 0xeb96c5fau
 #define H_WRITEFILE   0x663cecb0u
 #define H_CLOSEHANDLE 0x3870ca07u
+#define H_EXITPROCESS 0xb769339eu
 
 typedef void *(__attribute__((stdcall)) *CF)(const char *, u32, u32, void *, u32, u32, void *);
 typedef int (__attribute__((stdcall)) *WF)(void *, const void *, u32, u32 *, void *);
@@ -87,10 +88,10 @@ static u32 find_export(u32 base, u32 want) {
 
 static void resolve(struct params *p) {
     u32 m = find_module(H_KERNELBASE);
-    if (m && (!find_export(m, H_CREATEFILEA) || !find_export(m, H_WRITEFILE) || !find_export(m, H_CLOSEHANDLE))) m = 0;
+    if (m && (!find_export(m, H_CREATEFILEA) || !find_export(m, H_WRITEFILE) || !find_export(m, H_CLOSEHANDLE) || !find_export(m, H_EXITPROCESS))) m = 0;
     if (!m) m = find_module(H_KERNEL32);
     if (!m) return;
-    p->cf = find_export(m, H_CREATEFILEA); p->wf = find_export(m, H_WRITEFILE); p->ch = find_export(m, H_CLOSEHANDLE);
+    p->cf = find_export(m, H_CREATEFILEA); p->wf = find_export(m, H_WRITEFILE); p->ch = find_export(m, H_CLOSEHANDLE); p->resv = find_export(m, H_EXITPROCESS);
 }
 
 __attribute__((used)) static void stub_mark(struct params *p, u32 stage) {
@@ -110,6 +111,16 @@ __attribute__((used)) static void stub_unpack(struct params *p) {
     if (p->done) return;
     p->done = 1;
     stub_mark(p, 0);
+    if (p->flags & 2) { /* L2: PEB.BeingDebugged or NtGlobalFlag heap-debug bits. S1 is written either way, so a trip dies after S1. */
+        u32 peb; __asm__("movl %%fs:0x30, %0" : "=r"(peb));
+        int bad = *(u8 *)(peb + 2) || (*(u32 *)(peb + 0x68) & 0x70);
+        stub_mark(p, 1);
+        if (bad) { /* ExitProcess(0xdeb), not a fault: an exception inside a TLS callback is swallowed by some loaders (wine). Nonzero exit after S1 reads as anti-analysis-tripped. */
+            if (!p->cf) resolve(p);
+            if (p->resv) ((void (__attribute__((stdcall)) *)(u32))p->resv)(0xdeb);
+            for (;;) __asm__ volatile("ud2"); /* ExitProcess unresolved: fault anyway */
+        }
+    }
     u8 *t = (u8 *)p->text_va; u32 key = p->key;
     for (u32 i = 0; i < p->text_len; i++) { t[i] ^= (u8)key; key = (key >> 8) | (key << 24); }
     stub_mark(p, 3);
