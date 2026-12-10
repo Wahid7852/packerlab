@@ -7,3 +7,4 @@ corpus/build/
 results/runs/
 *.log
 .the tool/settings.local.json
+.wine/
