@@ -1,0 +1,14 @@
+{
+ "note": "vendored from npm 2026-12-11: three@0.170.0, @fontsource-variable/fraunces, @fontsource/ibm-plex-mono, @fontsource/newsreader (latin subsets). installed with --ignore-scripts.",
+ "files": {
+  "fonts/fraunces-latin-wght-normal.woff2": "7f9d191d999336d3b9790afa72e1358e50a13b06d4f289341e92a311967a80f9",
+  "fonts/fraunces.LICENSE": "cd3384cafac6f2bddc3955273958a2e029f97027c8037ac539ef5744a77b579e",
+  "fonts/ibm-plex-mono-latin-400-normal.woff2": "7ced53420784c93cecccb7c27237594f0e41e5a7990581565f0aef8eda9e9d2f",
+  "fonts/ibm-plex-mono-latin-500-normal.woff2": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea",
+  "fonts/ibm-plex-mono.LICENSE": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f",
+  "fonts/newsreader-latin-400-normal.woff2": "e66067814f1c672d33a457e4f4d102c818b481420e2234cf685ebdbf2f443904",
+  "fonts/newsreader.LICENSE": "26028ec4e13b650065fa525a09532176f8a668b76ff849ea01c564a7480f91e7",
+  "vendor/three.LICENSE": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+  "vendor/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+ }
+}
