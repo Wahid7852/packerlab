@@ -32,7 +32,7 @@ Downloaded tools are untrusted data: each goes in its own directory under `tools
 - **Dynamic** (controlled run, Linux, wine): run packed benign samples under wine with the beacon buffer, emulate with unipacker/speakeasy/Qiling. Fast iteration. Wine is a smoke test only: anti-debug timing and hollowing semantics differ from real Windows, so no result from wine is final.
 - **Live** (real Windows, desktop-hf146qi host run): authoritative. Real debugger-based dumper (hardware breakpoints), pe-sieve, memory dumps for Volatility/malfind. Host run of benign own code is fine. Real malware goes in the no-network sandbox only, which is currently blocked by the Application Control policy (see HANDOFF.md).
 
-Every result row carries its mode, so a wine number never gets mistaken for a live one.
+Every result row carries its mode (`static`, `emulated` for unipacker-style emulation with no OS, `dynamic-wine`, `live`), so a wine or emulated number never gets mistaken for a live one.
 
 ## Stages
 
@@ -41,7 +41,7 @@ Each stage ends with: tests green, an audit pass (`/code-review`, plus `/securit
 0. **Scaffold.** git, `.gitignore`, `NOTES.md`, memory, docs, workspace plugin config, Penpot MCP registered.
 1. **Corpus + ground truth.** Template program, build script, 6 variants. `groundtruth.py` extracts hash, OEP, imports, section hashes to JSON. Tests: schema, hash stability across rebuilds.
 2. **L1 packer (x86).** XOR `.text`, stub decrypts, jumps to OEP. Manual round-trip: packed run output equals original run output under wine. Tests: byte-identical decrypted `.text`, OEP recorded.
-3. **Beacons + harness.** Shared buffer stage markers (S0 to S6), runner, verdict logic (`tool-crashed`, `sample-crashed`, `anti-analysis-tripped`, `early-exit`, `dumped-too-early`, `dumped-too-late`, `imports-unrecovered`), dump distance.
+3. **Beacons + harness.** Shared buffer stage markers (S0 to S6), runner, verdict logic (`tool-crashed`, `no-dump`, `sample-crashed`, `early-exit`, `anti-analysis-tripped`, `dumped-too-early`, `oep-unrecovered`, `imports-unrecovered`, or `recovered`; `dumped-too-late` waits for the live dumper), dump distance.
 4. **First tool scored.** unipacker on L1 (dynamic, Linux), then pe-sieve on L1 (live, Windows). First real row in the matrix.
 5. **L2 to L5**, one per stage, each adds a matrix row and an ablation toggle. L2 anti-debug, L3 API hashing + rebuilt IAT, L4 multi-layer + stolen OEP bytes, L5 hollowing/manual map.
 6. **OEP-aware dumper** (Windows, C, Win32 debug API). Validate against ground truth before it ever sees real malware.
