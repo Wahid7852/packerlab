@@ -1,14 +1,23 @@
 /* packerlab L1 packer: XOR the .text of a 32-bit PE, add a stub section, hook entry and TLS callbacks.
- * Benign research tool. Usage: packer [-b] [-a] <in.exe> <out.exe> [hexkey32]   (-b: stub writes stage beacons to packerlab.bcn, -a: L2 anti-debug check)
+ * Benign research tool. Usage: packer [-b] [-a] [-i] <in.exe> <out.exe> [hexkey32]
+ *   -b: stub writes stage beacons to packerlab.bcn   -a: L2 anti-debug check   -i: L3 API hashing (kernel32 only, see below)
  * Limits (documented, deliberate): x86 only, no ASLR (DYNAMICBASE cleared, preferred base must be free),
  * .text becomes writable instead of calling VirtualProtect. If the loader ever rebases the image, relocations hit the
  * encrypted .text and the stub's absolute VAs are not in the reloc table, so the output crashes (not detected here).
+ * -i (L3): only the KERNEL32.dll import descriptor is hidden. mingw's CRT imports come through api-ms-win-crt-*.dll
+ * apiset forwarders, which the stub's PEB walk does not resolve (no apiset support, no forward-following), so those
+ * stay as normal imports. Each kernel32 import's name is hashed and then scrubbed from the file (the name itself
+ * is never stored); the descriptor is deleted from the import table outright (every normal process gets kernel32
+ * mapped regardless of its import table, so this is safe), and the stub resolves each hash by walking the PEB at
+ * S2 and patches the address straight into the old IAT slot, which the compiled code still calls through.
+ * Refuses a kernel32 ordinal import (none in this corpus) rather than silently leaving it unresolved.
  * Prints a JSON info line on stdout. */
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include "stub_blob.h"
 
 #define MAXFILE (64u * 1024 * 1024)
@@ -40,8 +49,10 @@ static int rva2off(uint32_t rva, size_t need, size_t *off) {
 
 int main(int argc, char **argv) {
     uint32_t beacon = 0;
-    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a"))) { beacon |= argv[1][1] == 'b' ? 1 : 2; argc--; argv++; } /* flags word: bit0 beacons, bit1 L2 anti-debug */
-    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] in.exe out.exe [hexkey32]\n"); return 2; }
+    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i"))) {
+        beacon |= argv[1][1] == 'b' ? 1 : argv[1][1] == 'a' ? 2 : 4; argc--; argv++; /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing */
+    }
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] in.exe out.exe [hexkey32]\n"); return 2; }
     uint32_t key;
     if (argc == 4) {
         char *end; errno = 0; unsigned long long k = strtoull(argv[3], &end, 16);
@@ -111,9 +122,59 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* L3: pull KERNEL32.dll's imports out of the import table entirely. For each one, hash its name (the
+     * name itself is never stored) and record where in the IAT the resolved address must land, then delete
+     * the descriptor (every normal process gets kernel32 mapped regardless of its import table) and scrub
+     * the now-orphaned name strings and thunk arrays so no plaintext API name survives in the file. */
+    uint32_t ih_slot_va[32], ih_hash[32], ih_n = 0; /* ih_slot_va holds VAs (base + IAT slot), like the other *_va params */
+    if (beacon & 4) {
+        uint32_t dir_rva = r32(opt + 96 + 1 * 8), dir_sz = r32(opt + 96 + 1 * 8 + 4);
+        if (!dir_rva || dir_sz < 40) die("-i: no import directory");
+        uint32_t cnt = 0, ki = UINT32_MAX;
+        for (; cnt < dir_sz / 20 && cnt < 64; cnt++) {
+            size_t doff;
+            if (!rva2off(dir_rva + cnt * 20, 20, &doff)) die("-i: bad import descriptor");
+            if (!memcmp(buf + doff, (uint8_t[20]){0}, 20)) break; /* terminator */
+            size_t noff;
+            uint32_t name_rva = r32(doff + 12);
+            if (!name_rva || !rva2off(name_rva, 12, &noff)) die("-i: bad import name");
+            if (!strncasecmp((char *)buf + noff, "KERNEL32.DLL", 13)) ki = cnt;
+        }
+        if (ki == UINT32_MAX) die("-i: no KERNEL32.dll import descriptor");
+        size_t koff; if (!rva2off(dir_rva + ki * 20, 20, &koff)) die("-i: bad import descriptor");
+        uint32_t oft = r32(koff), name_rva = r32(koff + 12), ft = r32(koff + 16);
+        if (!oft || !ft) die("-i: kernel32 import has no lookup table");
+        size_t oft_off, ft_off, noff;
+        if (!rva2off(oft, 4, &oft_off) || !rva2off(ft, 4, &ft_off) || !rva2off(name_rva, 13, &noff)) die("-i: bad kernel32 thunk array");
+        for (;; ih_n++) {
+            if (ih_n >= 32) die("-i: too many kernel32 imports");
+            uint32_t v = r32(ft_off + (size_t)ih_n * 4);
+            if (!v) break;
+            if (v & 0x80000000u) die("-i: ordinal import to kernel32 unsupported");
+            size_t ioff; if (!rva2off(v, 3, &ioff)) die("-i: bad IMPORT_BY_NAME");
+            size_t nlen = 0; while (nlen < 128 && ioff + 2 + nlen < len && buf[ioff + 2 + nlen]) nlen++;
+            if (nlen >= 128) die("-i: import name too long");
+            uint32_t hh = 5381; for (size_t j = 0; j < nlen; j++) hh = hh * 33 + buf[ioff + 2 + j];
+            ih_hash[ih_n] = hh; ih_slot_va[ih_n] = base + ft + ih_n * 4;
+            memset(buf + ioff, 0, 2 + nlen); /* scrub the plaintext name; the hash above is all that survives */
+        }
+        memset(buf + oft_off, 0, (ih_n + 1) * 4); memset(buf + ft_off, 0, (ih_n + 1) * 4); memset(buf + noff, 0, 13);
+        for (uint32_t s = ki; s + 1 < cnt; s++) { /* delete descriptor ki by shifting the rest down one slot */
+            size_t src, dst;
+            if (!rva2off(dir_rva + (s + 1) * 20, 20, &src) || !rva2off(dir_rva + s * 20, 20, &dst)) die("-i: bad import descriptor");
+            memmove(buf + dst, buf + src, 20);
+        }
+        size_t last; if (!rva2off(dir_rva + (cnt - 1) * 20, 20, &last)) die("-i: bad import descriptor");
+        memset(buf + last, 0, 20);
+        for (uint32_t s = 0; s < nsec; s++) /* the stub patches resolved addresses into the old IAT slots */
+            if (ft >= secs[s].rva && ft - secs[s].rva < secs[s].rawsize)
+                w32(tbl + (size_t)s * 40 + 36, r32(tbl + (size_t)s * 40 + 36) | SCN_WRITE);
+    }
+
     uint32_t pk_rva = end_rva;
     uint32_t tls_arr_off = (STUB_END + 3u) & ~3u;
-    uint32_t content = tls_rva ? tls_arr_off + (ncb + 2) * 4 : STUB_END;
+    uint32_t ih_arr_off = tls_rva ? tls_arr_off + (ncb + 2) * 4 : tls_arr_off; /* already 4-aligned */
+    uint32_t content = (beacon & 4) ? ih_arr_off + (1 + ih_n * 2) * 4 : ih_arr_off;
     uint32_t pk_raw = align_up((uint32_t)len, filealign), pk_rawsize = align_up(content, filealign);
     size_t newlen = (size_t)pk_raw + pk_rawsize;
     if (newlen > flen + 0x10000 || newlen > MAXFILE) die("output too large");
@@ -124,6 +185,11 @@ int main(int argc, char **argv) {
 
     memcpy(buf + pk_raw, STUB_BLOB, STUB_END);
     w32(pk_raw + 4, base + t->rva); w32(pk_raw + 8, enc); w32(pk_raw + 12, key); w32(pk_raw + 16, base + entry); w32(pk_raw + 20, beacon);
+    if (beacon & 4) {
+        w32(pk_raw + 40, base + pk_rva + ih_arr_off);
+        w32(pk_raw + ih_arr_off, ih_n);
+        for (uint32_t i = 0; i < ih_n; i++) { w32(pk_raw + ih_arr_off + 4 + i * 8, ih_hash[i]); w32(pk_raw + ih_arr_off + 4 + i * 8 + 4, ih_slot_va[i]); }
+    }
     if (tls_rva) {
         uint32_t a = pk_raw + tls_arr_off;
         w32(a, base + pk_rva + STUB_TLS_CB);
@@ -150,7 +216,8 @@ int main(int argc, char **argv) {
     if (fwrite(buf, 1, len, o) != len || fclose(o)) { remove(tmp); die("write output"); }
     if (rename(tmp, argv[2])) { remove(tmp); die("rename output"); }
     printf("{\"key\":\"%08x\",\"text_rva\":%u,\"text_len\":%u,\"oep_rva\":%u,\"stub_entry_rva\":%u,\"stub_tls_cb_rva\":%u,"
-           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s}\n",
-           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb, beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false");
+           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s,\"apihash\":%s}\n",
+           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb,
+           beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false", beacon & 4 ? "true" : "false");
     return 0;
 }
