@@ -20,3 +20,5 @@ Known differences from the target and gaps:
 - The page opens on the first failing non-control row (compute.exe), the target shows hello.exe. Clicking hello.exe reproduces the target values.
 - Not checked: keyboard-only walkthrough, a contrast audit, the no-WebGL fallback, widths between 560 and 960 other than by CSS reading.
 - This is not a pixel-exact 1:1 match, so do not claim one.
+
+Update after the UPX layer and the unipacker wx tool landed: `render-1440.png` and `render-1440-upx.png` are recaptures on the 54-run matrix (UPX row selected shows the L1-only plate dimmed). `render-390.png` and the two plate captures are from the earlier 18-run data and were not retaken; the 390 layout was not re-verified with five tool columns.
