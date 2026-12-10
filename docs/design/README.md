@@ -7,3 +7,16 @@ Direction: specimen plate. Warm paper ground, ink text, terracotta for failure, 
 Palette: paper `#F2ECE0`, plate `#E9E1D1`, ink `#1E1A15`, muted ink `#5B5247`, rule `#CBBFAA`, failure `#B2472A`, recovered `#4E6B3C`, partial `#B7871F`.
 
 The timeline marker positions in the plate are schematic: they show the order of events (unipacker dumped before S0), not measured times.
+
+## visual verification (2026-12-11)
+
+Target: `dashboard-target-1440.png`, 1440 x 1280, hello.exe x unipacker selected.
+Render: Chromium via Playwright, 1440 x 1280 and 390 x 844, fonts loaded, served with `python3 -m http.server` from the repo root, reading the real `results/matrix.json`. Captures: `render-1440.png`, `render-390.png`, `render-plate-failed.png`, `render-plate-recovered.png`.
+Method: full-page capture compared against the target by eye, region by region (header, hero, stats, plate, matrix, detail). Fixed after the first pass: slab labels overlapped the slabs, the peeled `.pk` slab was clipped, a doubled rule above the detail block, the `.pk` note overflowed the plate, timeline labels collided at 390px, the matrix hid the unipacker column at 390px.
+States exercised: failed (hello x unipacker), recovered (hello x oracle, `.text` turns pale green, `.pk` fades), results file missing (error state, headline and lede explain how to serve), 390px layout.
+
+Known differences from the target and gaps:
+- The 3D plate is orthographic and rotated, the target drew flat oblique parallelograms. Same structure, different projection.
+- The page opens on the first failing non-control row (compute.exe), the target shows hello.exe. Clicking hello.exe reproduces the target values.
+- Not checked: keyboard-only walkthrough, a contrast audit, the no-WebGL fallback, widths between 560 and 960 other than by CSS reading.
+- This is not a pixel-exact 1:1 match, so do not claim one.
