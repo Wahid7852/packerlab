@@ -19,13 +19,13 @@ def verdict(f):
     """f: tool_crashed, dump (path or None), score (dict or None), optional stages/exit_abnormal when the sample was observed."""
     if f.get("tool_crashed"):
         return "tool-crashed"
-    if not f.get("dump"):
-        return "no-dump"
     stages = f.get("stages")
-    if stages is not None and 4 not in stages:  # sample never took its tail jump while observed
+    if stages is not None and 4 not in stages:  # sample never took its tail jump while observed: the sample is the cause, dump or not
         if f.get("exit_abnormal"):
             return "anti-analysis-tripped" if 1 in stages else "sample-crashed"
         return "early-exit"
+    if not f.get("dump"):
+        return "no-dump"
     s = f["score"]
     if s["text_match"] < 0.5:
         return "dumped-too-early"
