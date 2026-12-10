@@ -1,1 +1,5 @@
 pefile==2023.2.7
+unipacker==1.0.8
+unicorn-unipacker==1.0.3b7
+capstone==5.0.9
+yara-python==4.5.4
