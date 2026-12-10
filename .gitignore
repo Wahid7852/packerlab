@@ -6,12 +6,9 @@ tools/vendor/
 corpus/build/
 results/runs/
 *.log
-.local/settings.json
 .wine/
 src/stub_blob.h
 build/
 .playwright-mcp/
 corpus/build-hold/
-
-NOTES.md
 HANDOFF.md
