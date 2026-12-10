@@ -110,7 +110,7 @@ function select(i) {
     (s ? `<dt>text_match</dt><dd>${s.text_match}</dd>
     <dt>oep_ok</dt><dd>${s.oep_ok}  (dump ${hex(s.dump_oep_rva)}, truth ${hex(s.orig_oep_rva)})</dd>
     <dt>imports</dt><dd>${s.imports}  (${s.imports_dump} of ${s.imports_orig})</dd>` : '<dt>dump</dt><dd>none produced</dd>') +
-    `<dt>tool note</dt><dd>${esc(r.note || 'none')}</dd><dt>mode</dt><dd>${esc(r.mode)}, ${r.seconds}s</dd></dl>`;
+    `<dt>tool note</dt><dd>${esc(r.note || 'none')}</dd><dt>mode</dt><dd>${esc(r.mode)}, ${esc(r.seconds)}s</dd></dl>`;
   if ($('stat-sel')) { $('stat-sel').textContent = s ? (s.text_match === 0 ? '0' : (s.text_match * 100).toFixed(s.text_match < 0.1 ? 1 : 0)) + '%' : 'n/a'; $('stat-sel-k').textContent = `.text match, ${r.program}`; }
   $('plate-title').textContent = `plate 1 // ${r.program} after ${r.layer}`;
   const known = !ours(r);
