@@ -100,6 +100,10 @@ def main():
         good = open(exes[0], "rb").read()
         bad = {"garbage": b"A" * 4096, "truncated": good[:0x300], "no_pe_sig": good[:0x3C] + b"\xff\xff\xff\x7f" + good[0x40:],
                "empty": b""}
+        # section rva+size wrapping uint32 was once accepted and produced a corrupt file
+        pe_ = int.from_bytes(good[0x3C:0x40], "little"); n_ = int.from_bytes(good[pe_ + 6:pe_ + 8], "little")
+        last = pe_ + 24 + int.from_bytes(good[pe_ + 20:pe_ + 22], "little") + (n_ - 1) * 40
+        bad["wrapping_section"] = good[:last + 12] + b"\x00\xff\xff\xff" + good[last + 16:]
         for label, blob in bad.items():
             p = os.path.join(tmp, f"bad_{label}.exe"); open(p, "wb").write(blob)
             r = pack(p, os.path.join(tmp, "o.exe"))

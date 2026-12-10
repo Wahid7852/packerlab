@@ -80,7 +80,9 @@ int main(int argc, char **argv) {
         size_t h = tbl + (size_t)i * 40;
         secs[i] = (struct sec){ r32(h + 12), r32(h + 8), r32(h + 20), r32(h + 16) };
         if (secs[i].raw && secs[i].raw < first_raw) first_raw = secs[i].raw;
-        uint32_t e = align_up(secs[i].rva + (secs[i].vsize > secs[i].rawsize ? secs[i].vsize : secs[i].rawsize), secalign);
+        uint64_t raw_end = (uint64_t)secs[i].rva + (secs[i].vsize > secs[i].rawsize ? secs[i].vsize : secs[i].rawsize);
+        if (raw_end > 0x7FFF0000u) die("section range out of bounds"); /* also stops uint32 wrap */
+        uint32_t e = align_up((uint32_t)raw_end, secalign);
         if (e > end_rva) end_rva = e;
         if (!memcmp(buf + h, ".text\0\0\0", 8)) ti = (int)i;
     }
