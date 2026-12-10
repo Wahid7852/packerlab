@@ -17,6 +17,9 @@
   "L2": {
    "kind": "ours"
   },
+  "L3": {
+   "kind": "ours"
+  },
   "UPX": {
    "kind": "known"
   }
@@ -28,7 +31,7 @@
    "note": "control: the packed file itself",
    "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
@@ -69,10 +72,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
@@ -80,7 +83,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -102,7 +105,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 0.6,
+   "seconds": 0.7,
    "tool": "unipacker+wx",
    "truth": {
     "key": "5a3c91e7",
@@ -113,7 +116,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -130,7 +133,7 @@
    "note": "control: the packed file itself",
    "program": "files.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 52,
     "imports_orig": 52,
@@ -171,10 +174,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "files.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 52,
     "imports_orig": 52,
@@ -182,7 +185,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -215,7 +218,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -232,7 +235,7 @@
    "note": "control: the packed file itself",
    "program": "gui.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 50,
     "imports_orig": 50,
@@ -273,10 +276,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "gui.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 50,
     "imports_orig": 50,
@@ -284,7 +287,7 @@
     "orig_oep_rva": 5200,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -306,7 +309,7 @@
     "orig_oep_rva": 5200,
     "text_match": 1.0
    },
-   "seconds": 0.8,
+   "seconds": 0.6,
    "tool": "unipacker+wx",
    "truth": {
     "key": "5a3c91e7",
@@ -317,7 +320,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -334,7 +337,7 @@
    "note": "control: the packed file itself",
    "program": "hello.exe",
    "score": {
-    "dump_oep_rva": 139330,
+    "dump_oep_rva": 139334,
     "imports": 1.0,
     "imports_dump": 45,
     "imports_orig": 45,
@@ -375,10 +378,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x422042",
+   "note": "Section hopping detected into .pk! Address: 0x422046",
    "program": "hello.exe",
    "score": {
-    "dump_oep_rva": 139330,
+    "dump_oep_rva": 139334,
     "imports": 1.0,
     "imports_dump": 45,
     "imports_orig": 45,
@@ -386,7 +389,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.6,
+   "seconds": 0.5,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -408,7 +411,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 0.6,
+   "seconds": 0.7,
    "tool": "unipacker+wx",
    "truth": {
     "key": "5a3c91e7",
@@ -419,7 +422,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -436,7 +439,7 @@
    "note": "control: the packed file itself",
    "program": "res.exe",
    "score": {
-    "dump_oep_rva": 147522,
+    "dump_oep_rva": 147526,
     "imports": 1.0,
     "imports_dump": 48,
     "imports_orig": 48,
@@ -477,10 +480,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x424042",
+   "note": "Section hopping detected into .pk! Address: 0x424046",
    "program": "res.exe",
    "score": {
-    "dump_oep_rva": 147522,
+    "dump_oep_rva": 147526,
     "imports": 1.0,
     "imports_dump": 48,
     "imports_orig": 48,
@@ -488,7 +491,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -521,7 +524,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -538,7 +541,7 @@
    "note": "control: the packed file itself",
    "program": "tls.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
@@ -579,10 +582,10 @@
   {
    "layer": "L1",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "tls.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
@@ -590,7 +593,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.4,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -612,7 +615,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 0.6,
+   "seconds": 0.7,
    "tool": "unipacker+wx",
    "truth": {
     "key": "5a3c91e7",
@@ -623,7 +626,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L1_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L1_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -640,7 +643,7 @@
    "note": "control: the packed file itself",
    "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
@@ -681,115 +684,13 @@
   {
    "layer": "L2",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 44,
     "imports_orig": 44,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0
-   },
-   "seconds": 0.6,
-   "tool": "unipacker",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "L2",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x401460, which has been written to before!",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 44,
-    "imports_orig": 44,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0.6,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "layer": "L2",
-   "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_compute.exe: NotPackedException: not packed by UPX",
-   "program": "compute.exe",
-   "score": null,
-   "seconds": 0.0,
-   "tool": "upx-d",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "no-dump"
-  },
-  {
-   "layer": "L2",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 143426,
-    "imports": 1.0,
-    "imports_dump": 52,
-    "imports_orig": 52,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "L2",
-   "mode": "emulated",
-   "note": "control: known key and OEP",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 52,
-    "imports_orig": 52,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0.0,
-   "tool": "oracle",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "layer": "L2",
-   "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 143426,
-    "imports": 1.0,
-    "imports_dump": 52,
-    "imports_orig": 52,
     "oep_ok": false,
     "orig_oep_rva": 5216,
     "text_match": 0.0
@@ -806,12 +707,12 @@
    "layer": "L2",
    "mode": "emulated",
    "note": "Trying to execute at 0x401460, which has been written to before!",
-   "program": "files.exe",
+   "program": "compute.exe",
    "score": {
     "dump_oep_rva": 5216,
     "imports": 1.0,
-    "imports_dump": 52,
-    "imports_orig": 52,
+    "imports_dump": 44,
+    "imports_orig": 44,
     "oep_ok": true,
     "orig_oep_rva": 5216,
     "text_match": 1.0
@@ -827,7 +728,109 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_compute.exe: NotPackedException: not packed by UPX",
+   "program": "compute.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 1.0,
+    "imports_dump": 52,
+    "imports_orig": 52,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 52,
+    "imports_orig": 52,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 1.0,
+    "imports_dump": 52,
+    "imports_orig": 52,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.5,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 52,
+    "imports_orig": 52,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.6,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "L2",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -844,7 +847,7 @@
    "note": "control: the packed file itself",
    "program": "gui.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 50,
     "imports_orig": 50,
@@ -885,10 +888,10 @@
   {
    "layer": "L2",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
    "program": "gui.exe",
    "score": {
-    "dump_oep_rva": 143426,
+    "dump_oep_rva": 143430,
     "imports": 1.0,
     "imports_dump": 50,
     "imports_orig": 50,
@@ -896,7 +899,7 @@
     "orig_oep_rva": 5200,
     "text_match": 0.0
    },
-   "seconds": 0.6,
+   "seconds": 0.5,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -929,7 +932,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -946,7 +949,7 @@
    "note": "control: the packed file itself",
    "program": "hello.exe",
    "score": {
-    "dump_oep_rva": 139330,
+    "dump_oep_rva": 139334,
     "imports": 1.0,
     "imports_dump": 45,
     "imports_orig": 45,
@@ -987,10 +990,10 @@
   {
    "layer": "L2",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x422042",
+   "note": "Section hopping detected into .pk! Address: 0x422046",
    "program": "hello.exe",
    "score": {
-    "dump_oep_rva": 139330,
+    "dump_oep_rva": 139334,
     "imports": 1.0,
     "imports_dump": 45,
     "imports_orig": 45,
@@ -1031,7 +1034,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -1048,7 +1051,7 @@
    "note": "control: the packed file itself",
    "program": "res.exe",
    "score": {
-    "dump_oep_rva": 147522,
+    "dump_oep_rva": 147526,
     "imports": 1.0,
     "imports_dump": 48,
     "imports_orig": 48,
@@ -1089,10 +1092,10 @@
   {
    "layer": "L2",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x424042",
+   "note": "Section hopping detected into .pk! Address: 0x424046",
    "program": "res.exe",
    "score": {
-    "dump_oep_rva": 147522,
+    "dump_oep_rva": 147526,
     "imports": 1.0,
     "imports_dump": 48,
     "imports_orig": 48,
@@ -1100,7 +1103,7 @@
     "orig_oep_rva": 5216,
     "text_match": 0.0
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "tool": "unipacker",
    "truth": {
     "key": "5a3c91e7",
@@ -1118,6 +1121,108 @@
     "imports": 1.0,
     "imports_dump": 48,
     "imports_orig": 48,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.6,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "L2",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_res.exe: NotPackedException: not packed by UPX",
+   "program": "res.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 1.0,
+    "imports_dump": 44,
+    "imports_orig": 44,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 44,
+    "imports_orig": 44,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 1.0,
+    "imports_dump": 44,
+    "imports_orig": 44,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L2",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 44,
+    "imports_orig": 44,
     "oep_ok": true,
     "orig_oep_rva": 5216,
     "text_match": 1.0
@@ -1133,8 +1238,8 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_res.exe: NotPackedException: not packed by UPX",
-   "program": "res.exe",
+   "note": "upx: /tmp/harness-aasz0xcy/L2_tls.exe: NotPackedException: not packed by UPX",
+   "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
    "tool": "upx-d",
@@ -1145,14 +1250,14 @@
    "verdict": "no-dump"
   },
   {
-   "layer": "L2",
+   "layer": "L3",
    "mode": "emulated",
    "note": "control: the packed file itself",
-   "program": "tls.exe",
+   "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
-    "imports": 1.0,
-    "imports_dump": 44,
+    "dump_oep_rva": 143430,
+    "imports": 0.6818,
+    "imports_dump": 30,
     "imports_orig": 44,
     "oep_ok": false,
     "orig_oep_rva": 5216,
@@ -1167,14 +1272,14 @@
    "verdict": "dumped-too-early"
   },
   {
-   "layer": "L2",
+   "layer": "L3",
    "mode": "emulated",
    "note": "control: known key and OEP",
-   "program": "tls.exe",
+   "program": "compute.exe",
    "score": {
     "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 44,
+    "imports": 0.6818,
+    "imports_dump": 30,
     "imports_orig": 44,
     "oep_ok": true,
     "orig_oep_rva": 5216,
@@ -1186,18 +1291,120 @@
     "key": "5a3c91e7",
     "oep_rva": 5216
    },
-   "verdict": "recovered"
+   "verdict": "imports-unrecovered"
   },
   {
-   "layer": "L2",
+   "layer": "L3",
    "mode": "emulated",
-   "note": "Section hopping detected into .pk! Address: 0x423042",
-   "program": "tls.exe",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 143426,
-    "imports": 1.0,
-    "imports_dump": 44,
+    "dump_oep_rva": 143430,
+    "imports": 0.6818,
+    "imports_dump": 30,
     "imports_orig": 44,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.6818,
+    "imports_dump": 30,
+    "imports_orig": 44,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.6,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_compute.exe: NotPackedException: not packed by UPX",
+   "program": "compute.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.5769,
+    "imports_dump": 30,
+    "imports_orig": 52,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.5769,
+    "imports_dump": 30,
+    "imports_orig": 52,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.5769,
+    "imports_dump": 30,
+    "imports_orig": 52,
     "oep_ok": false,
     "orig_oep_rva": 5216,
     "text_match": 0.0
@@ -1211,15 +1418,321 @@
    "verdict": "dumped-too-early"
   },
   {
-   "layer": "L2",
+   "layer": "L3",
    "mode": "emulated",
    "note": "Trying to execute at 0x401460, which has been written to before!",
-   "program": "tls.exe",
+   "program": "files.exe",
    "score": {
     "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 44,
-    "imports_orig": 44,
+    "imports": 0.5769,
+    "imports_dump": 30,
+    "imports_orig": 52,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.7,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_files.exe: NotPackedException: not packed by UPX",
+   "program": "files.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.62,
+    "imports_dump": 31,
+    "imports_orig": 50,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 0.62,
+    "imports_dump": 31,
+    "imports_orig": 50,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.62,
+    "imports_dump": 31,
+    "imports_orig": 50,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 0.0
+   },
+   "seconds": 0.5,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401450, which has been written to before!",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 0.62,
+    "imports_dump": 31,
+    "imports_orig": 50,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0.7,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_gui.exe: NotPackedException: not packed by UPX",
+   "program": "gui.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 139334,
+    "imports": 0.6889,
+    "imports_dump": 31,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.6889,
+    "imports_dump": 31,
+    "imports_orig": 45,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x422046",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 139334,
+    "imports": 0.6889,
+    "imports_dump": 31,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.6889,
+    "imports_dump": 31,
+    "imports_orig": 45,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.7,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_hello.exe: NotPackedException: not packed by UPX",
+   "program": "hello.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 147526,
+    "imports": 0.625,
+    "imports_dump": 30,
+    "imports_orig": 48,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.625,
+    "imports_dump": 30,
+    "imports_orig": 48,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x424046",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 147526,
+    "imports": 0.625,
+    "imports_dump": 30,
+    "imports_orig": 48,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.625,
+    "imports_dump": 30,
+    "imports_orig": 48,
     "oep_ok": true,
     "orig_oep_rva": 5216,
     "text_match": 1.0
@@ -1230,12 +1743,114 @@
     "key": "5a3c91e7",
     "oep_rva": 5216
    },
-   "verdict": "recovered"
+   "verdict": "imports-unrecovered"
   },
   {
-   "layer": "L2",
+   "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-528spp96/L2_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_res.exe: NotPackedException: not packed by UPX",
+   "program": "res.exe",
+   "score": null,
+   "seconds": 0.0,
+   "tool": "upx-d",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.6818,
+    "imports_dump": 30,
+    "imports_orig": 44,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "control: known key and OEP",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.6818,
+    "imports_dump": 30,
+    "imports_orig": 44,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.0,
+   "tool": "oracle",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Section hopping detected into .pk! Address: 0x423046",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.6818,
+    "imports_dump": 30,
+    "imports_orig": 44,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0
+   },
+   "seconds": 0.6,
+   "tool": "unipacker",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "L3",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x401460, which has been written to before!",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.6818,
+    "imports_dump": 30,
+    "imports_orig": 44,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0.7,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "imports-unrecovered"
+  },
+  {
+   "layer": "L3",
+   "mode": "static",
+   "note": "upx: /tmp/harness-aasz0xcy/L3_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -1282,7 +1897,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.8,
+   "seconds": 3.3,
    "tool": "unipacker",
    "truth": {
     "key": null,
@@ -1304,7 +1919,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 4.3,
+   "seconds": 3.9,
    "tool": "unipacker+wx",
    "truth": {
     "key": null,
@@ -1370,7 +1985,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.5,
+   "seconds": 3.1,
    "tool": "unipacker",
    "truth": {
     "key": null,
@@ -1458,7 +2073,7 @@
     "orig_oep_rva": 5200,
     "text_match": 1.0
    },
-   "seconds": 3.7,
+   "seconds": 3.8,
    "tool": "unipacker",
    "truth": {
     "key": null,
@@ -1480,7 +2095,7 @@
     "orig_oep_rva": 5200,
     "text_match": 1.0
    },
-   "seconds": 4.3,
+   "seconds": 4.1,
    "tool": "unipacker+wx",
    "truth": {
     "key": null,
@@ -1546,7 +2161,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.5,
+   "seconds": 3.4,
    "tool": "unipacker",
    "truth": {
     "key": null,
@@ -1568,7 +2183,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.9,
+   "seconds": 3.8,
    "tool": "unipacker+wx",
    "truth": {
     "key": null,
@@ -1656,7 +2271,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.9,
+   "seconds": 4.0,
    "tool": "unipacker+wx",
    "truth": {
     "key": null,
@@ -1722,7 +2337,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 3.3,
+   "seconds": 3.9,
    "tool": "unipacker",
    "truth": {
     "key": null,
@@ -1744,7 +2359,7 @@
     "orig_oep_rva": 5216,
     "text_match": 1.0
    },
-   "seconds": 4.0,
+   "seconds": 4.1,
    "tool": "unipacker+wx",
    "truth": {
     "key": null,
