@@ -3,12 +3,18 @@ CC ?= gcc
 AS32 = i686-w64-mingw32-gcc
 OC32 = i686-w64-mingw32-objcopy
 NM32 = i686-w64-mingw32-nm
+OD32 = i686-w64-mingw32-objdump
 OUT = ../build
 
 all: $(OUT)/packer
 
-$(OUT)/stub.o: stub_x86.S
-	mkdir -p $(OUT) && $(AS32) -c $< -o $@
+STUBFLAGS = -c -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables -fno-ident \
+  -fno-toplevel-reorder -fno-tree-loop-distribute-patterns -mno-sse -mno-mmx -Wall -Wextra -Werror
+
+# the blob must be position independent: the build fails if the object has any relocation
+$(OUT)/stub.o: stub_x86.c
+	mkdir -p $(OUT) && $(AS32) $(STUBFLAGS) $< -o $@
+	@test "$$($(OD32) -r $@ | grep -c -E 'dir32|rel32|secrel')" = 0 || { echo "stub has relocations"; exit 1; }
 
 $(OUT)/stub.bin: $(OUT)/stub.o
 	$(OC32) -O binary -j .text $< $@
