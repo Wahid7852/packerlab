@@ -78,7 +78,23 @@ def main():
             c0, c1 = tempfile.mkdtemp(dir=tmp), tempfile.mkdtemp(dir=tmp)
             r0, r1 = run_wine(src, c0), run_wine(dst, c1)
             assert r0 == r1 and r0[0] == 0, f"{name}: behaviour differs: {r0!r} vs {r1!r}"
+            assert not os.path.exists(os.path.join(c1, "packerlab.bcn")), f"{name}: plain pack must not beacon"
             print(f"ok {name:12} oep {info['oep_rva']:#x} -> stub {info['stub_entry_rva']:#x}, tls cbs {info['tls_callbacks']}, out {r1[1].strip()!r}")
+
+        # beacon mode: stub appends {stage, tsc} records, outputs stay identical
+        import struct
+        for name in ("hello.exe", "tls.exe", "gui.exe", "files.exe"):
+            src = os.path.join(ROOT, "corpus/build", name); dst = os.path.join(tmp, "b_" + name)
+            r = subprocess.run([PACKER, "-b", src, dst, "5a3c91e7"], capture_output=True, text=True)
+            assert r.returncode == 0 and json.loads(r.stdout)["beacon"], r.stderr
+            c0, c1 = tempfile.mkdtemp(dir=tmp), tempfile.mkdtemp(dir=tmp)
+            r0, r1 = run_wine(src, c0), run_wine(dst, c1)
+            assert r0 == r1, f"{name}: beacon build changed behaviour {r0!r} {r1!r}"
+            raw = open(os.path.join(c1, "packerlab.bcn"), "rb").read()
+            recs = [struct.unpack_from("<II", raw, i) for i in range(0, len(raw), 8)]
+            assert len(raw) % 8 == 0 and [x[0] for x in recs] == [0, 3, 4], f"{name}: stages {recs}"
+            assert not os.path.exists(os.path.join(c0, "packerlab.bcn")), "plain build must not beacon"
+        print("ok beacon stages 0,3,4 emitted in order, behaviour unchanged")
 
         # negative cases: packer must refuse, not crash (ASAN/UBSAN build)
         good = open(exes[0], "rb").read()
