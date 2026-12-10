@@ -38,7 +38,7 @@ Every result row carries its mode (`static`, `emulated` for unipacker-style emul
 
 Each stage ends with: tests green, an audit pass (`/code-review`, plus `/security-review` where the stage touches loaders), and one commit per small task. Subject only, `git commit -s`, no body, no AI attribution.
 
-0. **Scaffold.** git, `.gitignore`, `NOTES.md`, memory, docs, workspace plugin config, Penpot MCP registered.
+0. **Scaffold.** git, `.gitignore`, project notes, docs, Penpot registered.
 1. **Corpus + ground truth.** Template program, build script, 6 variants. `groundtruth.py` extracts hash, OEP, imports, section hashes to JSON. Tests: schema, hash stability across rebuilds.
 2. **L1 packer (x86).** XOR `.text`, stub decrypts, jumps to OEP. Manual round-trip: packed run output equals original run output under wine. Tests: byte-identical decrypted `.text`, OEP recorded.
 3. **Beacons + harness.** Shared buffer stage markers (S0 to S6), runner, verdict logic (`tool-crashed`, `no-dump`, `sample-crashed`, `early-exit`, `anti-analysis-tripped`, `dumped-too-early`, `oep-unrecovered`, `imports-unrecovered`, or `recovered`; `dumped-too-late` waits for the live dumper), dump distance.
@@ -59,7 +59,5 @@ Each stage ends with: tests green, an audit pass (`/code-review`, plus `/securit
 
 ## Open user actions
 
-- Run `! sudo bash ~/install-packerlab-deps.sh` (upx etc.) when the stage needs it.
-- Penpot: in the cli run `/mcp`, pick `penpot`, Authenticate, then in a Penpot file choose MCP, Connect.
-- the web app connectors (Canva, Gmail, Drive, Docs, Sheets, Slides, Figma, the tool Docs) cannot be disabled per project from the CLI. Toggle them off in `/mcp` for this workspace if the context cost matters.
+- Run `sudo bash install-packerlab-deps.sh` (upx etc.) when the stage needs it.
 - Application Control policy on desktop-hf146qi, for stage 9 only.

@@ -20,7 +20,7 @@ Date 2026-12-11. Scope: `src/packer.c`, `src/stub_x86.c`, `src/Makefile`, `tools
 
 ## Not a risk here, by construction
 
-- The harness never executes samples on the host except our own corpus under Wine. unipacker emulates with Unicorn. Real malware stays in the sandbox (see NOTES.md).
+- The harness never executes samples on the host except our own corpus under Wine. unipacker emulates with Unicorn. Real malware stays in the no-network sandbox only, never this host (see the hard rules in the project README).
 - `plate3d.js` uses `innerHTML` only on the constant slab table in the same file.
 - Downloaded tools are hashed in `tools/manifest.json` and `web/vendor/MANIFEST.json`, never executed from their directory.
 

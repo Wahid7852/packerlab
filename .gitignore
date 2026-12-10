@@ -12,3 +12,6 @@ src/stub_blob.h
 build/
 .playwright-mcp/
 corpus/build-hold/
+
+NOTES.md
+HANDOFF.md
