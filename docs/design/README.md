@@ -22,3 +22,5 @@ Known differences from the target and gaps:
 - This is not a pixel-exact 1:1 match, so do not claim one.
 
 Update after the UPX layer and the unipacker wx tool landed: `render-1440.png` and `render-1440-upx.png` are recaptures on the 54-run matrix (UPX row selected shows the L1-only plate dimmed). `render-390.png` and the two plate captures are from the earlier 18-run data and were not retaken; the 390 layout was not re-verified with five tool columns.
+
+Responsive recheck (2026-12-11): at 390 and 768 wide the five tool columns collided or scrolled sideways. The matrix now switches to dots and short column names (null, orcl, uni, uni+wx, upx-d) at 900px and below. Checked at 390, 768 and 1440, no horizontal page overflow at any of them. `render-390.png` is a recapture. `render-plate-failed.png` and `render-plate-recovered.png` are still from the 18-run data. Still not checked: keyboard-only walkthrough, contrast audit, no-WebGL fallback.

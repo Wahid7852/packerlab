@@ -5,11 +5,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const hex = (n) => '0x' + Number(n).toString(16);
 const CONTROLS = new Set(['null', 'oracle']);
 const TOOL_META = {
-  null: ['null', 'control, packed file as dump'],
-  oracle: ['oracle', 'control, known key and OEP'],
-  unipacker: ['unipacker 1.0.8', 'cli default, start at entry'],
-  'unipacker+wx': ['unipacker + wx', 'hop check off, write-then-execute on'],
-  'upx-d': ['upx -d', 'static, never runs the file'],
+  null: ['null', 'control, packed file as dump', 'null'],
+  oracle: ['oracle', 'control, known key and OEP', 'orcl'],
+  unipacker: ['unipacker 1.0.8', 'cli default, start at entry', 'uni'],
+  'unipacker+wx': ['unipacker + wx', 'hop check off, write-then-execute on', 'uni+wx'],
+  'upx-d': ['upx -d', 'static, never runs the file', 'upx-d'],
 };
 const PLANNED = [['L2', 'anti-debug'], ['L3', 'api hashing'], ['L4', 'stolen oep'], ['L5', 'hollowing']];
 // where on the S0..S4 line a verdict puts the dump. schematic order of events, not measured time.
@@ -80,7 +80,7 @@ function renderMatrix(d) {
   const rows = d.rows, layers = [...new Set(rows.map((r) => r.layer))];
   const head = `<colgroup><col class="c-layer"><col class="c-prog">${state.tools.map(() => '<col>').join('')}</colgroup>
     <thead><tr><th scope="col"><span class="sr-only">layer</span></th><th scope="col">program</th>${state.tools.map((t) => {
-      const m = TOOL_META[t] || [t, '']; return `<th scope="col">${esc(m[0])}<small>${esc(m[1])}</small></th>`; }).join('')}</tr></thead>`;
+      const m = TOOL_META[t] || [t, '']; return `<th scope="col"><span class="long">${esc(m[0])}</span><span class="short" aria-hidden="true">${esc(m[2] || m[0])}</span><small>${esc(m[1])}</small></th>`; }).join('')}</tr></thead>`;
   let body = '';
   layers.forEach((layer) => {
     const lr = rows.filter((r) => r.layer === layer);
