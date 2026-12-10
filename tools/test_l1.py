@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""L1 packer checks. Run: .venv/bin/python tools/test_l1.py   (needs corpus/build.sh and src/make done, wine)
+
+mode of every run here is dynamic-wine: a smoke test, never a final result.
+"""
+import glob, json, os, shutil, subprocess, sys, tempfile
+import pefile
+sys.path.insert(0, os.path.dirname(__file__))
+from groundtruth import extract
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+PACKER = os.path.join(ROOT, "build/packer")
+KEY = 0x5A3C91E7
+ENV = dict(os.environ, WINEPREFIX=os.path.join(ROOT, ".wine"), WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=d")
+
+
+def pack(src, dst, key="5a3c91e7"):
+    r = subprocess.run([PACKER, src, dst, key], capture_output=True, text=True, timeout=30)
+    return r
+
+
+def run_wine(exe, cwd):
+    r = subprocess.run(["wine", exe], capture_output=True, text=True, timeout=90, cwd=cwd, env=ENV)
+    out = r.stdout
+    side = os.path.join(cwd, "out.txt")
+    if os.path.exists(side):  # gui.exe writes its result here
+        out += open(side).read(); os.remove(side)
+    return r.returncode, out
+
+
+def xor_text(data, key):
+    kb = key.to_bytes(4, "little")
+    return bytes(b ^ kb[i & 3] for i, b in enumerate(data))
+
+
+def main():
+    exes = sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe")))
+    assert len(exes) == 6 and os.path.exists(PACKER), "build corpus and packer first"
+    tmp = tempfile.mkdtemp(prefix="l1-")
+    try:
+        for src in exes:
+            name = os.path.basename(src)
+            dst = os.path.join(tmp, name)
+            r = pack(src, dst)
+            assert r.returncode == 0, f"{name}: packer failed: {r.stderr}"
+            info = json.loads(r.stdout)
+            g0, g1 = extract(src), extract(dst)
+
+            # ground truth vs packed
+            assert info["oep_rva"] == g0["oep_rva"], name
+            assert g1["oep_rva"] == info["stub_entry_rva"] != g0["oep_rva"], name
+            s0 = {s["name"]: s for s in g0["sections"]}; s1 = {s["name"]: s for s in g1["sections"]}
+            assert ".pk" in s1 and ".pk" not in s0, name
+            assert s1[".text"]["sha256"] != s0[".text"]["sha256"], f"{name}: .text not encrypted"
+            p0, p1 = pefile.PE(data=open(src, "rb").read()), pefile.PE(data=open(dst, "rb").read())
+            d0 = {x.Name.rstrip(b"\0").decode(): x.get_data() for x in p0.sections}
+            d1 = {x.Name.rstrip(b"\0").decode(): x.get_data() for x in p1.sections}
+            for k in d0:
+                if k == ".text":
+                    continue
+                assert len(d0[k]) == len(d1[k]), f"{name}: {k} resized"
+                offs = [i for i, (a, b) in enumerate(zip(d0[k], d1[k])) if a != b]
+                if offs:
+                    # only the TLS AddressOfCallBacks field (4 bytes at tls_dir+12) may change
+                    sec = next(x for x in p0.sections if x.Name.rstrip(b"\0").decode() == k)
+                    cb = p0.OPTIONAL_HEADER.DATA_DIRECTORY[9].VirtualAddress + 12 - sec.VirtualAddress
+                    assert all(cb <= o < cb + 4 for o in offs), f"{name}: {k} changed outside TLS callbacks field: {offs[:8]}"
+            assert g1["imports"] == g0["imports"], f"{name}: imports must be untouched by L1"
+
+            # decrypting the packed .text must give back the original bytes
+            raw0, raw1 = open(src, "rb").read(), open(dst, "rb").read()
+            t0 = next(s for s in pefile.PE(data=raw0).sections if s.Name.startswith(b".text"))
+            t1 = next(s for s in pefile.PE(data=raw1).sections if s.Name.startswith(b".text"))
+            n = info["text_len"]
+            assert xor_text(t1.get_data()[:n], KEY) == t0.get_data()[:n], f"{name}: round trip mismatch"
+
+            # behaviour: packed output equals original output (dynamic-wine)
+            c0, c1 = tempfile.mkdtemp(dir=tmp), tempfile.mkdtemp(dir=tmp)
+            r0, r1 = run_wine(src, c0), run_wine(dst, c1)
+            assert r0 == r1 and r0[0] == 0, f"{name}: behaviour differs: {r0!r} vs {r1!r}"
+            print(f"ok {name:12} oep {info['oep_rva']:#x} -> stub {info['stub_entry_rva']:#x}, tls cbs {info['tls_callbacks']}, out {r1[1].strip()!r}")
+
+        # negative cases: packer must refuse, not crash (ASAN/UBSAN build)
+        good = open(exes[0], "rb").read()
+        bad = {"garbage": b"A" * 4096, "truncated": good[:0x300], "no_pe_sig": good[:0x3C] + b"\xff\xff\xff\x7f" + good[0x40:],
+               "empty": b""}
+        for label, blob in bad.items():
+            p = os.path.join(tmp, f"bad_{label}.exe"); open(p, "wb").write(blob)
+            r = pack(p, os.path.join(tmp, "o.exe"))
+            assert r.returncode == 1 and "packer:" in r.stderr and "Sanitizer" not in r.stderr, f"{label}: {r.returncode} {r.stderr[:200]}"
+        assert pack(exes[0], os.path.join(tmp, "o.exe"), "0").returncode == 1, "zero key must be refused"
+        print("ok negative inputs refused cleanly")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("L1 ok")
+
+
+if __name__ == "__main__":
+    main()

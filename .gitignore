@@ -8,3 +8,5 @@ results/runs/
 *.log
 .the tool/settings.local.json
 .wine/
+src/stub_blob.h
+build/
