@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Score an unpacker's dump against the original program. Usage: score.py <original.exe> <dump.exe>
+
+text_match: share of the original .text bytes found at the same offset in the dump (code similarity, not hash equality)
+oep_ok: dump entry point equals the original OEP
+imports: share of the original imported function names still present in the dump's import table
+"""
+import json, sys
+import pefile
+
+
+def _text(pe):
+    s = next((s for s in pe.sections if s.Name.rstrip(b"\0") == b".text"), None)
+    return s.get_data() if s else b""
+
+
+def _imports(pe):
+    return {(e.dll.decode("ascii", "replace").lower(), (i.name or b"#%d" % i.ordinal).decode("ascii", "replace"))
+            for e in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) for i in e.imports}
+
+
+def score(orig_path, dump_path):
+    o, d = pefile.PE(orig_path), pefile.PE(dump_path)
+    ot, dt = _text(o), _text(d)
+    n = len(ot) or 1
+    same = sum(a == b for a, b in zip(ot, dt))
+    oi, di = _imports(o), _imports(d)
+    return {
+        "text_match": round(same / n, 4),
+        "oep_ok": d.OPTIONAL_HEADER.AddressOfEntryPoint == o.OPTIONAL_HEADER.AddressOfEntryPoint,
+        "dump_oep_rva": d.OPTIONAL_HEADER.AddressOfEntryPoint, "orig_oep_rva": o.OPTIONAL_HEADER.AddressOfEntryPoint,
+        "imports": round(len(oi & di) / (len(oi) or 1), 4), "imports_orig": len(oi), "imports_dump": len(di),
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    print(json.dumps(score(sys.argv[1], sys.argv[2]), indent=1))
