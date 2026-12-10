@@ -37,7 +37,13 @@ def verdict(f):
 
 
 def pack(layer, src, dst):
-    assert layer == "L1", "only L1 exists so far"
+    """L1 is ours. UPX is a known packer used as a control: the scorer and the tools must work on it before L1 failures mean anything."""
+    if layer == "UPX":
+        r = subprocess.run(["upx", "-q", "--best", src, "-o", dst], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            return None
+        return {"key": None, "oep_rva": score(src, src)["orig_oep_rva"], "text_len": None}
+    assert layer == "L1", "only L1 and UPX exist so far"
     r = subprocess.run([os.path.join(ROOT, "build/packer"), src, dst, KEY], capture_output=True, text=True, timeout=30, check=True)
     return json.loads(r.stdout)
 
@@ -59,6 +65,28 @@ def run_unipacker(packed, work, info):
     return {"dump": dumps[0] if dumps else None, "tool_crashed": r.returncode != 0 and not dumps, "note": hop or ""}
 
 
+def run_unipacker_wx(packed, work, info):
+    """same unipacker, section-hop check off and write-then-execute check on (API only, the CLI cannot set it)"""
+    out = os.path.join(work, "uni_wx.exe")
+    try:
+        r = subprocess.run([os.path.join(ROOT, ".venv/bin/python"), "-I", os.path.join(ROOT, "tools/uni_api.py"), packed, out, "wx"],
+                           capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return {"dump": None, "tool_crashed": True, "note": "timeout 300s"}
+    log = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+    hit = next((l.strip() for l in log.splitlines() if "written to before" in l), "")
+    return {"dump": out if os.path.exists(out) else None, "tool_crashed": r.returncode != 0 and not os.path.exists(out), "note": hit}
+
+
+def run_upx_d(packed, work, info):
+    out = os.path.join(work, "upx_out.exe")
+    r = subprocess.run(["upx", "-q", "-d", packed, "-o", out], capture_output=True, text=True, timeout=60)
+    msg = (r.stdout + r.stderr).strip().splitlines()
+    note = next((l.strip() for l in msg if "not packed" in l.lower() or "error" in l.lower()), "")
+    ok = r.returncode == 0 and os.path.exists(out)
+    return {"dump": out if ok else None, "tool_crashed": False, "note": note or ("upx -d refused the file" if not ok else "")}
+
+
 def run_oracle(packed, work, info):
     """Positive control: undo L1 with the known key and OEP. Proves the scorer can say recovered."""
     import pefile
@@ -72,12 +100,15 @@ def run_oracle(packed, work, info):
     return {"dump": out, "tool_crashed": False, "note": "control: known key and OEP"}
 
 
-TOOLS = {"null": ("emulated", run_null), "oracle": ("emulated", run_oracle), "unipacker": ("emulated", run_unipacker)}
+# name: (mode, fn, layers it applies to). upx -d reads the file and never runs it, so its mode is static.
+TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1"}),
+         "unipacker": ("emulated", run_unipacker, None), "unipacker+wx": ("emulated", run_unipacker_wx, None), "upx-d": ("static", run_upx_d, None)}
+LAYER_KIND = {"L1": "ours", "UPX": "known"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tools", default="null,oracle,unipacker"); ap.add_argument("--layers", default="L1")
+    ap.add_argument("--tools", default="null,oracle,unipacker,unipacker+wx,upx-d"); ap.add_argument("--layers", default="L1,UPX")
     ap.add_argument("--out", default=os.path.join(ROOT, "results/matrix.json"))
     a = ap.parse_args()
     rows = []
@@ -87,8 +118,12 @@ def main():
                 name = os.path.basename(src)
                 packed = os.path.join(work, f"{layer}_{name}")
                 info = pack(layer, src, packed)
+                if info is None:
+                    print(f"{layer} {name:12} skipped: packer refused the program", flush=True); continue
                 for tool in a.tools.split(","):
-                    mode, fn = TOOLS[tool]
+                    mode, fn, only = TOOLS[tool]
+                    if only and layer not in only:
+                        continue
                     wd = os.path.join(work, f"{tool}_{layer}_{name}"); os.makedirs(wd)
                     t0 = time.time(); f = fn(packed, wd, info); dt = round(time.time() - t0, 1)
                     f["score"] = score(src, f["dump"]) if f.get("dump") else None
@@ -99,7 +134,7 @@ def main():
                     tm = f["score"]["text_match"] if f["score"] else None
                     print(f"{layer} {name:12} {tool:10} {v:20} {tm} {f.get('note', '')[:50]}", flush=True)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    json.dump({"schema": 1, "labels": LABELS, "rows": rows}, open(a.out, "w"), indent=1, sort_keys=True)
+    json.dump({"schema": 1, "labels": LABELS, "layers": {l: {"kind": LAYER_KIND[l]} for l in a.layers.split(",")}, "rows": rows}, open(a.out, "w"), indent=1, sort_keys=True)
     open(a.out, "a").write("\n")
 
 

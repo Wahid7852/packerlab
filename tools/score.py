@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score an unpacker's dump against the original program. Usage: score.py <original.exe> <dump.exe>
 
-text_match: share of the original .text bytes found at the same offset in the dump (code similarity, not hash equality)
+text_match: share of the original .text bytes found at the same RVA in the dump (code similarity, not hash equality)
 oep_ok: dump entry point equals the original OEP
 imports: share of the original imported function names still present in the dump's import table
 """
@@ -10,8 +10,9 @@ import pefile
 
 
 def _text(pe):
+    """(rva, bytes) of the original .text"""
     s = next((s for s in pe.sections if s.Name.rstrip(b"\0") == b".text"), None)
-    return s.get_data() if s else b""
+    return (s.VirtualAddress, s.get_data()[:s.Misc_VirtualSize]) if s else (0, b"")
 
 
 def _imports(pe):
@@ -21,7 +22,12 @@ def _imports(pe):
 
 def score(orig_path, dump_path):
     o, d = pefile.PE(orig_path), pefile.PE(dump_path)
-    ot, dt = _text(o), _text(d)
+    rva, ot = _text(o)
+    # compare by address, not section name: unpackers keep their own names (UPX0/UPX1) and may move bytes between sections
+    try:
+        dt = d.get_data(rva, len(ot))
+    except Exception:
+        dt = b""
     n = len(ot) or 1
     same = sum(a == b for a, b in zip(ot, dt))
     oi, di = _imports(o), _imports(d)
