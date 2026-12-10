@@ -6,7 +6,7 @@ tools/vendor/
 corpus/build/
 results/runs/
 *.log
-.the tool/settings.local.json
+.local/settings.json
 .wine/
 src/stub_blob.h
 build/
