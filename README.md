@@ -43,7 +43,7 @@ The dashboard on top of it, reading `results/matrix.json`:
 
 ![a PE as stacked section slabs, the packer stub peeled off](docs/img/dashboard-plate.png)
 
-Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve and oepdump columns above are live runs on real Windows, unipacker and `upx -d` are emulated or static. `tools/build_site.sh` builds the landing page and dashboard into `dist/`.
+Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve and oepdump columns above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Landing page: https://packerlab.vercel.app (`tools/build_site.sh` builds it and the dashboard into `dist/`).
 
 ## Packer layers
 
