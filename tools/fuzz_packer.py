@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             b = b[:random.randrange(0, len(b))]
         open(i_, "wb").write(b)
-        flags = [f for f in ("-b", "-a", "-i", "-m") if random.random() < 0.5]  # exercise L2/L3/L4 parsing on mutated headers too
+        flags = [f for f in ("-b", "-a", "-i", "-m", "-h") if random.random() < 0.5]  # exercise L2/L3/L4/L5 parsing on mutated headers too
         if random.random() < 0.5: flags += ["-s", str(random.choice([5, 10, 32, 33, 4]))]
         r = subprocess.run([os.path.join(ROOT, "build/packer")] + flags + [i_, o_, "5a3c91e7"], capture_output=True, text=True, env=env)
         if "Sanitizer" in r.stderr or "runtime error" in r.stderr or r.returncode not in (0, 1):
