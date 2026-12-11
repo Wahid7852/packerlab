@@ -13,7 +13,13 @@ def main(out):
     os.makedirs(out, exist_ok=True); man = []
     for layer, flags in (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"])):
         for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build-hold/*.exe"))):
-            fl = flags + [str(steal_len(src))] if layer == "L4" else flags
+            if layer == "L4":
+                try:
+                    fl = flags + [str(steal_len(src))]
+                except ValueError as e:  # no clean relative-free cut at this program's entry point; skip it for L4
+                    print(f"L4 {os.path.basename(src)}: skipped, {e}"); continue
+            else:
+                fl = flags
             n = os.path.basename(src); dst = os.path.join(out, f"{layer}_{n}")
             info = json.loads(subprocess.run([os.path.join(ROOT, "build/packer"), "-b"] + fl + [src, dst, KEY], capture_output=True, text=True, check=True).stdout)
             extra = {k: info[k] for k in ("multilayer", "key2", "stolen_n", "stolen_hex")} if layer != "L5" else {"hollow": True}

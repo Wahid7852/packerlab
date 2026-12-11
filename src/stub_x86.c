@@ -1,5 +1,5 @@
 /* packerlab stub, x86, freestanding and position independent. benign research code.
- * Layout of the flat blob: params (48 bytes), stub_tls_cb, stub_entry, C helpers, stub_end.
+ * Layout of the flat blob: params (struct params, size grows with the field list below), stub_tls_cb, stub_entry, C helpers, stub_end.
  * No imports: with the beacon flag set it finds kernelbase/kernel32 by walking the PEB and appends
  * 8-byte {stage, tsc_lo} records to packerlab.bcn in the cwd. Stages: 0 entered, 1 anti-debug checked (L2 only),
  * 2 imports resolved (L3 only), 3 decrypted (both layers done), 4 tail jump.

@@ -49,7 +49,11 @@ def pack(layer, src, dst):
     assert layer in ("L1", "L2", "L3", "L4"), "only L1 to L4 and UPX exist so far"
     flags = {"L2": ["-a"], "L3": ["-i"]}.get(layer, [])
     if layer == "L4":  # second decrypt layer plus stolen entry bytes, the cut chosen per program
-        flags = ["-m", "-s", str(steal_len(src))]  # each layer is L1 plus one toggle, so L1 vs L2/L3 is the ablation
+        try:
+            n = steal_len(src)
+        except ValueError:  # entry point has no clean relative-free cut; skip this program for L4 like a packer refusal
+            return None
+        flags = ["-m", "-s", str(n)]  # each layer is L1 plus one toggle, so L1 vs L2/L3 is the ablation
     r = subprocess.run([os.path.join(ROOT, "build/packer")] + flags + [src, dst, KEY], capture_output=True, text=True, timeout=30, check=True)
     return json.loads(r.stdout)
 

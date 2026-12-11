@@ -40,6 +40,8 @@ def find_child(image_name, exclude_pid, timeout):
 def run_one(bundle, e, out):
     cwd = tempfile.mkdtemp(prefix="pl-"); dumps = os.path.join(out, e["file"] + ".dumps"); os.makedirs(dumps, exist_ok=True)
     env = dict(os.environ, PACKERLAB_HOLD="1")
+    if e.get("layer") == "L5":  # a prior run's hollowed child can outlive its scan; clear any same-named leftover
+        subprocess.run(["taskkill", "/IM", e["file"], "/F"], capture_output=True)  # before this run's own copy exists
     p = subprocess.Popen([os.path.abspath(os.path.join(bundle, e["file"]))], cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     t0 = time.time()
     while p.poll() is None and time.time() - t0 < WAIT and 4 not in beacon(cwd):
