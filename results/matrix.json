@@ -3132,894 +3132,6 @@
    "host": "DESKTOP-HF146QI",
    "layer": "L1",
    "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
-   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 53,
-    "imports_orig": 53,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
-   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 51,
-    "imports_orig": 51,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5200
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
-   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 46,
-    "imports_orig": 46,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
-   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 49,
-    "imports_orig": 49,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 53,
-    "imports_orig": 53,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 51,
-    "imports_orig": 51,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5200
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 46,
-    "imports_orig": 46,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 49,
-    "imports_orig": 49,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L2",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    1,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 53,
-    "imports_orig": 53,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 51,
-    "imports_orig": 51,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5200
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 46,
-    "imports_orig": 46,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 49,
-    "imports_orig": 49,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L3",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 53,
-    "imports_orig": 53,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 51,
-    "imports_orig": 51,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5200
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 46,
-    "imports_orig": 46,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 49,
-    "imports_orig": 49,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L4",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 53,
-    "imports_orig": 53,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 51,
-    "imports_orig": 51,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5200
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 46,
-    "imports_orig": 46,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 49,
-    "imports_orig": 49,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L5",
-   "mode": "live",
-   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 45,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 1.0
-   },
-   "seconds": 0,
-   "stages": [
-    0,
-    2,
-    3,
-    4
-   ],
-   "tool": "oepdump",
-   "truth": {
-    "key": "5a3c91e7",
-    "oep_rva": 5216
-   },
-   "verdict": "recovered"
-  },
-  {
-   "host": "DESKTOP-HF146QI",
-   "layer": "L1",
-   "mode": "live",
    "note": "",
    "program": "compute.exe",
    "score": {
@@ -4898,6 +4010,894 @@
     4
    ],
    "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 53,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 51,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 49,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 53,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 51,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 49,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 53,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 51,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 49,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 53,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 51,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 49,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L4",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 2 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 53 in 9 runs, 2 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 53,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 51 in 9 runs, 2 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 51,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 2 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 49 in 9 runs, 2 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 49,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L5",
+   "mode": "live",
+   "note": "imports rebuilt 45 in 9 runs, 3 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 45,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "oepdump",
    "truth": {
     "key": "5a3c91e7",
     "oep_rva": 5216
