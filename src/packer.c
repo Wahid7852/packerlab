@@ -1,10 +1,17 @@
 /* packerlab L1 packer: XOR the .text of a 32-bit PE, add a stub section, hook entry and TLS callbacks.
- * Benign research tool. Usage: packer [-b] [-a] [-i] [-m] [-s N] <in.exe> <out.exe> [hexkey32]
+ * Benign research tool. Usage: packer [-b] [-a] [-i] [-m] [-s N] [-h] <in.exe> <out.exe> [hexkey32]
  *   -b: stub writes stage beacons to packerlab.bcn   -a: L2 anti-debug check   -i: L3 API hashing (kernel32 only, see below)
  *   -m: L4 second decrypt layer (outer byte-add pass with a key derived from the key, undone before the XOR pass)
  *   -s N: L4 stolen OEP bytes: the first N bytes at the entry point (instruction boundary, no relative operands, the
  *         caller's job, see tools/steal.py) move into .pk followed by a jmp back to entry+N, and entry becomes
  *         jmp .pk + int3 pad. Needs no stub code: entry -> jmp .pk -> stolen bytes -> jmp entry+N.
+ * -h: L5 process hollowing. The whole pristine input file is embedded encrypted in .pk; the outer file's own
+ *     sections are never touched (left as a readable, unmodified copy of the original, a documented quirk, not
+ *     a security property) and its entry just hijacks into stub_hollow. At runtime: CreateProcessA a suspended
+ *     copy of the loader's own exe, NtUnmapViewOfSection(child, NULL) its image, VirtualAllocEx + WriteProcessMemory
+ *     the decrypted payload at its own preferred base, set the suspended thread's EAX to the payload's entry VA
+ *     (the classic trick: a fresh CREATE_SUSPENDED main thread is parked with EAX holding the about-to-run entry
+ *     address), ResumeThread, then the loader process exits. Cannot combine with -a/-i/-m/-s: a different layer.
  * Limits (documented, deliberate): x86 only, no ASLR (DYNAMICBASE cleared, preferred base must be free),
  * .text becomes writable instead of calling VirtualProtect. If the loader ever rebases the image, relocations hit the
  * encrypted .text and the stub's absolute VAs are not in the reloc table, so the output crashes (not detected here).
@@ -53,8 +60,8 @@ static int rva2off(uint32_t rva, size_t need, size_t *off) {
 
 int main(int argc, char **argv) {
     uint32_t beacon = 0, steal_n = 0;
-    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i") || !strcmp(argv[1], "-m") || !strcmp(argv[1], "-s"))) {
-        /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing, bit3 L4 second layer, bit4 L4 stolen bytes */
+    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i") || !strcmp(argv[1], "-m") || !strcmp(argv[1], "-s") || !strcmp(argv[1], "-h"))) {
+        /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing, bit3 L4 second layer, bit4 L4 stolen bytes, bit5 L5 hollowing */
         char c = argv[1][1];
         if (c == 's') {
             char *e; if (argc < 3) die("-s needs a byte count");
@@ -62,9 +69,10 @@ int main(int argc, char **argv) {
             if (!*argv[2] || *e || v < 5 || v > 32) die("-s: byte count must be 5 to 32");
             steal_n = (uint32_t)v; argc--; argv++;
         }
-        beacon |= c == 'b' ? 1 : c == 'a' ? 2 : c == 'i' ? 4 : c == 'm' ? 8 : 16; argc--; argv++;
+        beacon |= c == 'b' ? 1 : c == 'a' ? 2 : c == 'i' ? 4 : c == 'm' ? 8 : c == 's' ? 16 : 32; argc--; argv++;
     }
-    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] [-m] [-s N] in.exe out.exe [hexkey32]\n"); return 2; }
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] [-m] [-s N] [-h] in.exe out.exe [hexkey32]\n"); return 2; }
+    if ((beacon & 32) && (beacon & (2 | 4 | 8 | 16))) die("-h: L5 hollowing is its own layer, cannot combine with -a/-i/-m/-s");
     uint32_t key;
     if (argc == 4) {
         char *end; errno = 0; unsigned long long k = strtoull(argv[3], &end, 16);
@@ -79,7 +87,8 @@ int main(int argc, char **argv) {
     fseek(f, 0, SEEK_END); long sz = ftell(f); rewind(f);
     if (sz < 0x200 || (unsigned long)sz > MAXFILE) die("bad input size");
     size_t flen = (size_t)sz;
-    buf = calloc(1, flen + 0x10000); if (!buf) die("oom");
+    size_t extra = 0x10000 + (beacon & 32 ? flen : 0); /* -h embeds a whole second copy of the input */
+    buf = calloc(1, flen + extra); if (!buf) die("oom");
     if (fread(buf, 1, flen, f) != flen) die("read input");
     fclose(f);
     len = flen;
@@ -116,9 +125,10 @@ int main(int argc, char **argv) {
     if (!enc || (size_t)t->raw + enc > len) die(".text range invalid");
     if (entry < t->rva || entry - t->rva >= enc) die("entry point not inside .text");
 
-    /* TLS directory (mingw always has one) */
+    /* TLS directory (mingw always has one). L5 skips the redirect: the outer file's own TLS callback still runs
+     * in the loader process pointing at the (untouched) original code, harmless noise, not scored. */
     uint32_t tls_rva = r32(opt + 96 + 9 * 8), ncb = 0, cbs[32]; size_t tls_off = 0;
-    if (tls_rva) {
+    if (tls_rva && !(beacon & 32)) {
         if (!rva2off(tls_rva, 24, &tls_off)) die("bad TLS directory");
         uint32_t cb_va = r32(tls_off + 12);
         if (cb_va) {
@@ -189,10 +199,16 @@ int main(int argc, char **argv) {
     uint32_t content = (beacon & 4) ? ih_arr_off + (1 + ih_n * 2) * 4 : ih_arr_off;
     uint32_t steal_off = (content + 3u) & ~3u;
     if (beacon & 16) content = steal_off + steal_n + 5;
+    uint32_t payload_off = (content + 3u) & ~3u;
+    if (beacon & 32) content = payload_off + (uint32_t)flen; /* whole pristine input, encrypted, for the hollowed child */
     uint32_t pk_raw = align_up((uint32_t)len, filealign), pk_rawsize = align_up(content, filealign);
     size_t newlen = (size_t)pk_raw + pk_rawsize;
-    if (newlen > flen + 0x10000 || newlen > MAXFILE) die("output too large");
+    if (newlen > flen + extra || newlen > MAXFILE) die("output too large");
     memset(buf + len, 0, newlen - len); len = newlen;
+
+    /* L5: copy the pristine input (still untouched at buf[0..flen), since -h excludes every other mutating flag)
+     * into .pk and encrypt the copy. The outer file's own buf[0..flen) is left exactly as read. */
+    if (beacon & 32) { memcpy(buf + pk_raw + payload_off, buf, flen); for (uint32_t i = 0; i < flen; i++) buf[pk_raw + payload_off + i] ^= (uint8_t)(key >> (8 * (i & 3))); }
 
     /* L4 stolen bytes: runs before encryption so the patched entry is encrypted with the rest of .text */
     uint8_t stolen[32] = {0};
@@ -207,8 +223,9 @@ int main(int argc, char **argv) {
         memset(buf + t->raw + eo + 5, 0xCC, steal_n - 5);
     }
 
-    /* byte i is xored with key byte (i mod 4); the stub does xor dl, then ror edx,8 which yields the same sequence */
-    for (uint32_t i = 0; i < enc; i++) buf[t->raw + i] ^= (uint8_t)(key >> (8 * (i & 3)));
+    /* byte i is xored with key byte (i mod 4); the stub does xor dl, then ror edx,8 which yields the same sequence.
+     * L5 leaves the outer .text alone: its code never runs, only the embedded copy above does. */
+    if (!(beacon & 32)) for (uint32_t i = 0; i < enc; i++) buf[t->raw + i] ^= (uint8_t)(key >> (8 * (i & 3)));
 
     uint32_t key2 = ((key >> 13) | (key << 19)) ^ 0x6d2b79f5u;
     if (beacon & 8) for (uint32_t i = 0; i < enc; i++) buf[t->raw + i] = (uint8_t)(buf[t->raw + i] + (uint8_t)(key2 >> (8 * (i & 3))));
@@ -221,7 +238,8 @@ int main(int argc, char **argv) {
         w32(pk_raw + ih_arr_off, ih_n);
         for (uint32_t i = 0; i < ih_n; i++) { w32(pk_raw + ih_arr_off + 4 + i * 8, ih_hash[i]); w32(pk_raw + ih_arr_off + 4 + i * 8 + 4, ih_slot_va[i]); }
     }
-    if (tls_rva) {
+    if (beacon & 32) { w32(pk_raw + 48, base + pk_rva + payload_off); w32(pk_raw + 52, (uint32_t)flen); }
+    if (tls_rva && !(beacon & 32)) {
         uint32_t a = pk_raw + tls_arr_off;
         w32(a, base + pk_rva + STUB_TLS_CB);
         for (uint32_t i = 0; i < ncb; i++) w32(a + 4 + i * 4, cbs[i]);
@@ -249,9 +267,10 @@ int main(int argc, char **argv) {
     char shex[65] = ""; for (uint32_t i = 0; i < steal_n; i++) sprintf(shex + 2 * i, "%02x", stolen[i]);
     printf("{\"key\":\"%08x\",\"text_rva\":%u,\"text_len\":%u,\"oep_rva\":%u,\"stub_entry_rva\":%u,\"stub_tls_cb_rva\":%u,"
            "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s,\"apihash\":%s,"
-           "\"multilayer\":%s,\"key2\":\"%08x\",\"stolen_n\":%u,\"stolen_hex\":\"%s\"}\n",
-           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb,
+           "\"multilayer\":%s,\"key2\":\"%08x\",\"stolen_n\":%u,\"stolen_hex\":\"%s\",\"hollow\":%s,\"payload_len\":%u}\n",
+           key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, (tls_rva && !(beacon & 32)) ? "true" : "false", ncb,
            beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false", beacon & 4 ? "true" : "false",
-           beacon & 8 ? "true" : "false", beacon & 8 ? key2 : 0u, steal_n, shex);
+           beacon & 8 ? "true" : "false", beacon & 8 ? key2 : 0u, steal_n, shex,
+           beacon & 32 ? "true" : "false", beacon & 32 ? (uint32_t)flen : 0u);
     return 0;
 }
