@@ -7,7 +7,7 @@
  * stage meanings bend for this layer only: 2 = hollowing APIs resolved, 3 = payload decrypted and written into the
  * child, 4 = child resumed. stub_hollow always calls ExitProcess on every exit path (success or failure), so the
  * asm epilogue's own stage-4 mark and tail jump in stub_entry are unreachable code for this layer, not a bug.
- * Forwarded exports are not followed (kernelbase exports are real functions; kernel32 is the fallback).
+ * Forwarded exports are followed to the DLL they name (up to 3 hops, API-set and ordinal forwards excluded). kernelbase is tried first, kernel32 is the fallback.
  * L3 (flags bit 2): the packer deletes KERNEL32.dll's import descriptor and stores a {hash, IAT-slot VA} table
  * at iat_va instead (format: u32 count, then count pairs). This stub resolves kernel32 once by hash and, for
  * each table entry, writes the resolved address straight into the old IAT slot, which the compiled code still
@@ -93,7 +93,7 @@ static u32 find_module(u32 want) {
     return 0;
 }
 
-static u32 find_export(u32 base, u32 want) {
+static u32 find_export_d(u32 base, u32 want, int depth) {
     u32 pe = base + *(u32 *)(base + 0x3C);
     u32 ed = *(u32 *)(pe + 0x78), edsz = *(u32 *)(pe + 0x7C);
     if (!ed) return 0;
@@ -105,10 +105,22 @@ static u32 find_export(u32 base, u32 want) {
         while (*s) h = h * 33 + *s++;
         if (h != want) continue;
         u32 rva = fn[ord[i]];
-        return (rva >= ed && rva < ed + edsz) ? 0 : base + rva; /* forwarded: unsupported */
+        if (rva < ed || rva >= ed + edsz) return base + rva;
+        /* forwarded ("NTDLL.RtlEnterCriticalSection"): hash "<dll>.dll" lowercase like find_module does, then the name. kernel32 forwards many
+         * of what mingw imports (critical sections), and an unresolved slot is a null call that only a debugger notices: without one the
+         * loader swallows the exception in the TLS callback. API-set targets and "#ordinal" forwards stay unresolved. */
+        if (depth >= 3) return 0;
+        const u8 *f = (const u8 *)(base + rva); u32 mh = 5381;
+        while (*f && *f != '.') { u32 c = *f++; if (c >= 'A' && c <= 'Z') c += 32; mh = mh * 33 + c; }
+        if (*f != '.' || f[1] == '#') return 0;
+        mh = ((((mh * 33 + '.') * 33 + 'd') * 33 + 'l') * 33 + 'l');
+        u32 fh = 5381; for (f++; *f; f++) fh = fh * 33 + *f;
+        u32 m = find_module(mh);
+        return m ? find_export_d(m, fh, depth + 1) : 0;
     }
     return 0;
 }
+static u32 find_export(u32 base, u32 want) { return find_export_d(base, want, 0); }
 
 static void resolve(struct params *p) {
     u32 m = find_module(H_KERNELBASE);
