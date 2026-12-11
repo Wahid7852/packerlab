@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>packerlab // the unpacker test bench that explains its failures</title>
+<meta name="description" content="own-built packers over benign programs, benchmarked against unpackers, with a cause label for every failure">
+<meta property="og:title" content="packerlab">
+<meta property="og:description" content="the unpacker test bench that explains its failures">
+<meta property="og:image" content="img/dashboard-hero.png">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="./">packerlab</a>
+  <nav class="mono"><a href="dashboard/">dashboard</a> <span class="muted">·</span> <a href="https://github.com/Wahid7852/packerlab">source</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="mono muted">// unpacker test bench</p>
+    <h1>an unpacker failed.<br>which of four things happened?</h1>
+    <p class="lede">the tool was weak, the sample crashed, anti-analysis fired, or it exited early. from outside all four look the same. packerlab packs benign programs with its own packers, so the right answer is known, then runs unpackers against them and writes the cause next to every failure.</p>
+  </section>
+
+  <section class="band">
+    <h2>one sample, three dumps</h2>
+    <p class="note">L3 hello.exe on real windows. the packer hashes its imports and hides the table. the entry point of the original program is 0x1460.</p>
+    <pre class="term" aria-label="scored output"><!--BASE--></pre>
+    <p class="note">pe-sieve recovers the code but leaves the entry point on the packer stub, so a disassembler opens at the wrong place. oepdump stops at the tail jump, so the entry point is the real one, and it rebuilds the hidden imports by address. every number above comes from files in the repo, not from a mock.</p>
+  </section>
+
+  <section class="band wide">
+    <h2>the matrix</h2>
+    <p class="note">rows are programs grouped by packer layer, columns are tools. a filled dot is recovered, an open circle is a control, a red dot is a failure with a cause. <a href="dashboard/">open the live dashboard</a> to click through to the cause of any cell.</p>
+    <figure><img src="img/dashboard-matrix.png" alt="results matrix, layers L1 to L5 by tool, mostly green for oepdump and red for unipacker and pe-sieve on L1 to L4" width="1100"><figcaption class="mono muted">204 runs · modes emulated, static, live · only live is final</figcaption></figure>
+  </section>
+
+  <section class="band">
+    <h2>how it knows why</h2>
+    <p class="note">every packed sample writes stage beacons as it runs, to a file no tool hooks by accident.</p>
+    <p class="stages mono">S0 stub entered · S1 anti-debug passed · S2 imports resolved · S3 .text decrypted · S4 tail jump · S5 original code running</p>
+    <p class="note">the harness compares the stage the sample reached with the stage the unpacker dumped at. dumped before S3 is <span class="mono">dumped-too-early</span>. died after S1 under one tool only is <span class="mono">anti-analysis-tripped</span>. right code, wrong entry point is <span class="mono">oep-unrecovered</span>. no pass or fail, a label.</p>
+  </section>
+
+  <section class="band">
+    <h2>five layers, each a toggle</h2>
+    <ol class="layers">
+      <li><b>L1</b><span>xor the .text, stub decrypts and jumps to the entry point. tls callback hook.</span></li>
+      <li><b>L2</b><span>L1 plus anti-debug. peb flags, heap flags.</span></li>
+      <li><b>L3</b><span>api hashing. the kernel32 import table is deleted, slots are filled by hash at runtime.</span></li>
+      <li><b>L4</b><span>a second decrypt layer, and the first bytes of the entry point stolen into a trampoline.</span></li>
+      <li><b>L5</b><span>process hollowing. the loader spawns a copy of itself, swaps in the payload, and exits.</span></li>
+    </ol>
+    <p class="note">each failure is rerun with one layer removed. the layer whose removal flips fail to pass takes the blame.</p>
+  </section>
+
+  <section class="band">
+    <h2>the dumper</h2>
+    <p class="note"><span class="mono">oepdump</span> is a debugger that watches for the moment freshly written code first runs. code pages start no-access, the first write marks a page, the first execute of a marked page is the tail jump. it lets tls callbacks pass, puts stolen entry bytes back, rebuilds imports from the live import table, and follows a hollowed child. on real windows it recovers 30 of 30 samples across L1 to L5. pe-sieve recovers the 6 of 6 L5 samples and none of L1 to L4.</p>
+    <div class="shots">
+      <img src="img/dashboard-plate.png" alt="a pe drawn as stacked section slabs, the packer stub slab peeled off the top" width="560">
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>run it</h2>
+<pre class="term">git clone https://github.com/Wahid7852/packerlab
+cd packerlab
+corpus/build.sh &amp;&amp; make -C src   # corpus, packer
+python3.11 tools/harness.py         # pack, unpack, score, label
+python3.11 -m http.server 8080      # open /web/</pre>
+    <p class="note">payloads are our own compiled programs. no malware in the repo, the corpus or the results. mit licensed.</p>
+  </section>
+</main>
+
+<footer class="mono muted">packerlab · <a href="https://github.com/Wahid7852/packerlab">github</a> · <a href="dashboard/">dashboard</a></footer>
+</body>
+</html>

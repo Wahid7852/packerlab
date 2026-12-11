@@ -12,3 +12,4 @@ build/
 .playwright-mcp/
 corpus/build-hold/
 HANDOFF.md
+dist/
