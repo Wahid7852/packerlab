@@ -6,7 +6,7 @@ import live_bundle, live_ingest, harness
 
 with tempfile.TemporaryDirectory() as t:
     b = os.path.join(t, "bundle"); live_bundle.main(b)
-    man = json.load(open(os.path.join(b, "manifest.json"))); assert len(man) == 18
+    man = json.load(open(os.path.join(b, "manifest.json"))); assert len(man) == 24
     out = os.path.join(t, "out"); runs = []
     for i, e in enumerate(man):
         d = os.path.join(out, e["file"] + ".dumps", "process_1"); os.makedirs(d)
@@ -18,8 +18,8 @@ with tempfile.TemporaryDirectory() as t:
     runs[1].update(stages=[0, 3], exit_code=0, exited_before_scan=True, dumps=[])         # exited before tail jump
     json.dump({"host": "test", "runs": runs}, open(os.path.join(out, "raw.json"), "w"))
     v = [r["verdict"] for r in live_ingest.rows_from(out)]
-    # L3 (last 6) scores imports-unrecovered even for a correct dump: the oracle here only undoes the XOR and OEP,
+    # L3 (rows 13 to 18) scores imports-unrecovered even for a correct dump: the oracle here only undoes the XOR and OEP,
     # it doesn't rebuild the kernel32 import descriptor L3 deletes from the file, so there is nothing to compare.
-    assert v == ["sample-crashed", "early-exit"] + ["recovered"] * 10 + ["imports-unrecovered"] * 6, v
+    assert v == ["sample-crashed", "early-exit"] + ["recovered"] * 10 + ["imports-unrecovered"] * 6 + ["recovered"] * 6, v
     assert all(r["mode"] == "live" for r in live_ingest.rows_from(out))
 print("ok live bundle and ingest")
