@@ -25,7 +25,7 @@ struct P {
     DWORD pid; HANDLE h; DWORD_PTR base; DWORD simg; unsigned char *st; DWORD *orig;
     DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
     DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
-    DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed;
+    DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed, nload;
 };
 static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
 #define hp cur->h
@@ -334,7 +334,7 @@ int main(int argc, char **argv) {
             if (nps < 2) {
                 cur = &ps[nps]; cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
                 patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
-                if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint */
+                if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint or second DLL load */
                 nps++;
             }
             if (e.u.CreateProcessInfo.hFile) CloseHandle(e.u.CreateProcessInfo.hFile);
@@ -375,6 +375,9 @@ int main(int argc, char **argv) {
             goto out;
         case LOAD_DLL_DEBUG_EVENT:
             if (nmodbase < 64) modbase[nmodbase++] = (DWORD)(DWORD_PTR)e.u.LoadDll.lpBaseOfDll;
+            /* hollowed child, real Windows: PEB.BeingDebugged is cleared so there is no initial int3. The first DLL after ntdll (mapped at process
+             * creation) is loaded by the child's own loader init, which only runs after the parent resumed it, i.e. after the image was written. */
+            if (cur->pending && ++cur->nload == 2) { cur->pending = 0; cur->armed = arm(1); }
             if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
             break;
         }
