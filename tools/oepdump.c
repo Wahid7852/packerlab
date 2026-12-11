@@ -1,13 +1,14 @@
 /* oepdump: OEP-aware dumper. Win32 debug API, x86 targets, benign corpus only.
- * Usage: oepdump [-t ms] <target.exe> <out.exe>      stdout: one JSON line. exit 0 = dumped, 2 = no OEP event, 1 = usage/error.
+ * Usage: oepdump [-t ms] [-n] <target.exe> <out.exe>      stdout: one JSON line. exit 0 = dumped, 2 = no OEP event, 1 = usage/error.
  *
  * Idea: the packer writes the program's code, then jumps into it. So watch the main image's code pages:
  * start them PAGE_NOACCESS, let the first write (the unpacker) through and mark the page written, then the first
  * EXECUTE of a written page is the tail jump. That address is the OEP. Dump the live image there, entry point set to it.
  * The target runs under us as a debuggee, so PEB.BeingDebugged and the debug-heap NtGlobalFlag bits are cleared first.
  * TLS callbacks that live in written code (the CRT has them) run before the OEP: they are let through under a DR0 breakpoint on their return address.
+ * Imports are rebuilt from the live IAT by address (see rebuild_imports), -n skips that.
  * ponytail: page granularity (a page the stub both runs from and writes to looks like a hit, not seen in this corpus),
- * main image only (no child process yet), imports are copied as found in memory, not rebuilt. */
+ * main image only (no child process yet),  */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,8 +87,175 @@ static int arm(void) {
     return n;
 }
 
+
+/* ---- import rebuild: find IAT runs by address, name them from the loaded DLLs' export tables ----
+ * The packer may have hidden the import table (L3 deletes a descriptor), but the program still calls through IAT slots
+ * that now hold real DLL addresses. So scan the non-code sections for runs of dwords that are export addresses of a
+ * loaded module, turn each run into an import descriptor whose FirstThunk is the slot run itself, append the lot as a
+ * new section. Forwarded exports (kernel32 -> kernelbase -> ntdll) are indexed under the forwarding name too, so a
+ * run resolved to kernelbase.dll is still named kernel32.dll when kernel32 forwards those names.
+ * ponytail: one DLL per run (a run is split where the module changes), no bound/delay imports, ordinal-only exports
+ * named by ordinal, an isolated single slot is kept only inside a section that already has a longer run. */
+typedef struct { DWORD addr; int mod; const char *name; DWORD ord; } Exp;
+static struct { DWORD base; unsigned char *img; DWORD size; const char *name; } mods[64]; static int nmods; static DWORD modbase[64]; static int nmodbase;
+static Exp *ex; static int nex, capex;
+
+static void add_exp(DWORD addr, int mod, const char *name, DWORD ord) {
+    if (nex == capex) { capex = capex ? capex * 2 : 8192; ex = realloc(ex, capex * sizeof *ex); if (!ex) exit(1); }
+    ex[nex++] = (Exp){addr, mod, name, ord};
+}
+static int cmp_exp(const void *a, const void *b) { const Exp *x = a, *y = b; return x->addr < y->addr ? -1 : x->addr > y->addr ? 1 : x->mod - y->mod; }
+static int inb(DWORD sz, DWORD off, DWORD len) { return off <= sz && len <= sz - off; }
+static int mod_by_name(const char *want, size_t n) {   /* "KERNELBASE" or "kernelbase" against module name minus .dll */
+    for (int i = 0; i < nmods; i++) { size_t l = strlen(mods[i].name); if (l > 4 && !_strnicmp(mods[i].name + l - 4, ".dll", 4)) l -= 4; if (l == n && !_strnicmp(mods[i].name, want, n)) return i; }
+    return -1;
+}
+
+static void load_mod(DWORD b) {
+    unsigned char h[PG]; if (nmods >= 64 || !rd(b, h, PG)) return;
+    IMAGE_DOS_HEADER *d = (void *)h; if (d->e_magic != IMAGE_DOS_SIGNATURE || (DWORD)d->e_lfanew > PG - 0x100) return;
+    IMAGE_NT_HEADERS32 *nt = (void *)(h + d->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC) return;
+    DWORD sz = nt->OptionalHeader.SizeOfImage; if (!sz || sz > 0x4000000) return;
+    unsigned char *img = calloc(sz, 1); if (!img) return;
+    for (DWORD o = 0; o < sz; o += PG) rd(b + o, img + o, sz - o < PG ? sz - o : PG);
+    nt = (void *)(img + d->e_lfanew);
+    IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    if (!ed.VirtualAddress || !inb(sz, ed.VirtualAddress, 40)) { free(img); return; }
+    IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
+    static const char *dllname_unknown = "?"; const char *nm = inb(sz, x->Name, 1) ? (const char *)img + x->Name : dllname_unknown;
+    if (!inb(sz, x->Name, 1) || !memchr(nm, 0, sz - x->Name < 64 ? sz - x->Name : 64)) nm = dllname_unknown;
+    mods[nmods].base = b; mods[nmods].img = img; mods[nmods].size = sz; mods[nmods].name = nm; nmods++;
+}
+
+static void index_exports(int mi) {
+    unsigned char *img = mods[mi].img; DWORD sz = mods[mi].size;
+    IMAGE_NT_HEADERS32 *nt = (void *)(img + ((IMAGE_DOS_HEADER *)img)->e_lfanew);
+    IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
+    DWORD nf = x->NumberOfFunctions, nn = x->NumberOfNames;
+    if (nf > 0x10000 || nn > 0x10000 || !inb(sz, x->AddressOfFunctions, nf * 4) || !inb(sz, x->AddressOfNames, nn * 4) || !inb(sz, x->AddressOfNameOrdinals, nn * 2)) return;
+    const DWORD *fn = (void *)(img + x->AddressOfFunctions), *names = (void *)(img + x->AddressOfNames); const WORD *ords = (void *)(img + x->AddressOfNameOrdinals);
+    for (DWORD i = 0; i < nf; i++) {
+        DWORD rva = fn[i]; if (!rva) continue;
+        const char *name = 0; for (DWORD k = 0; k < nn; k++) if (ords[k] == i && inb(sz, names[k], 1)) { name = (const char *)img + names[k]; break; }  /* ponytail: O(nf*nn), a few ms per DLL */
+        if (rva >= ed.VirtualAddress && rva - ed.VirtualAddress < ed.Size) continue;   /* forwarder, second pass */
+        add_exp(mods[mi].base + rva, mi, name, x->Base + i);
+    }
+}
+
+static void index_forwards(int mi) {
+    unsigned char *img = mods[mi].img; DWORD sz = mods[mi].size;
+    IMAGE_NT_HEADERS32 *nt = (void *)(img + ((IMAGE_DOS_HEADER *)img)->e_lfanew);
+    IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
+    DWORD nf = x->NumberOfFunctions, nn = x->NumberOfNames;
+    if (nf > 0x10000 || nn > 0x10000 || !inb(sz, x->AddressOfFunctions, nf * 4) || !inb(sz, x->AddressOfNames, nn * 4) || !inb(sz, x->AddressOfNameOrdinals, nn * 2)) return;
+    const DWORD *fn = (void *)(img + x->AddressOfFunctions), *names = (void *)(img + x->AddressOfNames); const WORD *ords = (void *)(img + x->AddressOfNameOrdinals);
+    for (DWORD i = 0; i < nf; i++) {
+        DWORD rva = fn[i];
+        if (!rva || rva < ed.VirtualAddress || rva - ed.VirtualAddress >= ed.Size || !inb(sz, rva, 2)) continue;
+        const char *f = (const char *)img + rva, *dot = memchr(f, '.', sz - rva < 128 ? sz - rva : 128), *nm = 0;
+        if (!dot) continue;
+        for (DWORD k = 0; k < nn; k++) if (ords[k] == i && inb(sz, names[k], 1)) { nm = (const char *)img + names[k]; break; }
+        if (!nm) continue;
+        int t = mod_by_name(f, (size_t)(dot - f)); if (t < 0 || t == mi) continue;
+        for (int k = 0; k < nex; k++) if (ex[k].mod == t && ex[k].name && !strcmp(ex[k].name, dot + 1)) { add_exp(ex[k].addr, mi, nm, x->Base + i); break; }  /* alias: same address, forwarding module's name */
+    }
+}
+
+static int prio(int mi) {   /* tie-break when a run fits several modules: the API-set front doors first */
+    const char *n = mods[mi].name; return !_stricmp(n, "kernel32.dll") ? 0 : !_stricmp(n, "kernelbase.dll") ? 1 : !_stricmp(n, "ntdll.dll") ? 2 : 3;
+}
+static int lookup(DWORD v, int *first) { /* index of first Exp with addr==v, or -1 */
+    int lo = 0, hi = nex; while (lo < hi) { int m = (lo + hi) / 2; if (ex[m].addr < v) lo = m + 1; else hi = m; }
+    if (lo < nex && ex[lo].addr == v) { *first = lo; return 1; } return 0;
+}
+/* several exports can share one address (wine: lstrcpy and lstrcpyA). No way to know which the program imported, so prefer the A/W-suffixed name: that is what the C headers import. */
+static int has_mod(DWORD v, int mi, int *at) {
+    int f, found = 0; if (!lookup(v, &f)) return 0;
+    for (; f < nex && ex[f].addr == v; f++) {
+        if (ex[f].mod != mi) continue;
+        int aw = ex[f].name && (ex[f].name[strlen(ex[f].name) - 1] == 'A' || ex[f].name[strlen(ex[f].name) - 1] == 'W');
+        if (!found || aw) { *at = f; found = 1; if (aw) break; }
+    }
+    return found;
+}
+
+typedef struct { DWORD rva; int cnt, mod; } Run;
+
+/* ucrtbase exports an _o_<name> twin for every API-set function (api-ms-win-crt-*.dll!calloc lands on ucrtbase!_o_calloc). Report the name the program imported. */
+static const char *iname(const Exp *x) { return x->name && !strncmp(x->name, "_o_", 3) && !_stricmp(mods[x->mod].name, "ucrtbase.dll") ? x->name + 3 : x->name; }
+
+/* returns the new image (realloc'd, bigger) and updates *size, or the input unchanged if nothing found. m is a full in-memory image copy. */
+static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, int *nrun) {
+    *nimp = *nrun = 0;
+    for (int i = 0; i < nmodbase; i++) load_mod(modbase[i]);
+    for (int i = 0; i < nmods; i++) index_exports(i);
+    for (int i = 0; i < nmods; i++) index_forwards(i);
+    qsort(ex, nex, sizeof *ex, cmp_exp);
+    IMAGE_DOS_HEADER *d = (void *)m; IMAGE_NT_HEADERS32 *nt = (void *)(m + d->e_lfanew); IMAGE_SECTION_HEADER *sh = IMAGE_FIRST_SECTION(nt);
+    int ns = nt->FileHeader.NumberOfSections; DWORD simg0 = *size;
+    Run *runs = calloc(4096, sizeof *runs); int nr = 0; if (!runs) return m;
+    for (int si = 0; si < ns; si++) {
+        if (sh[si].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        DWORD lo = sh[si].VirtualAddress, hi = lo + (sh[si].Misc.VirtualSize ? sh[si].Misc.VirtualSize : sh[si].SizeOfRawData); if (hi > simg0) hi = simg0;
+        int first_in_sec = nr, longest = 0;
+        for (DWORD a = lo; a + 4 <= hi; ) {
+            DWORD v = *(DWORD *)(m + a); int f;
+            if (!lookup(v, &f)) { a += 4; continue; }
+            DWORD end = a; while (end + 4 <= hi && lookup(*(DWORD *)(m + end), &f)) end += 4;   /* contiguous mapped region [a,end) */
+            while (a < end) {
+                int votes[64] = {0}, best = -1;
+                for (DWORD q = a; q < end; q += 4) { int k; lookup(*(DWORD *)(m + q), &k); int seen[64] = {0}; for (; k < nex && ex[k].addr == *(DWORD *)(m + q); k++) if (!seen[ex[k].mod]) { seen[ex[k].mod] = 1; votes[ex[k].mod]++; } }
+                for (int i = 0; i < nmods; i++) if (votes[i] && (best < 0 || votes[i] > votes[best] || (votes[i] == votes[best] && prio(i) < prio(best)))) best = i;
+                DWORD q = a; int at; while (q < end && has_mod(*(DWORD *)(m + q), best, &at)) q += 4;
+                if (q == a) q = a + 4;   /* cannot happen: first slot always has a candidate; guard against a stuck loop */
+                if (nr < 4096) { runs[nr].rva = a; runs[nr].cnt = (int)((q - a) / 4); runs[nr].mod = best; if (runs[nr].cnt > longest) longest = runs[nr].cnt; nr++; }
+                a = q;
+            }
+        }
+        if (longest < 2) nr = first_in_sec;   /* a lone slot in a section with no real run is a stray pointer, not an IAT */
+    }
+    if (!nr) { free(runs); return m; }
+    /* layout of the new section: descriptors, then per run: thunk array, hint/name entries, dll name */
+    DWORD need = (DWORD)(nr + 1) * 20;
+    for (int r = 0; r < nr; r++) {
+        need += (DWORD)(runs[r].cnt + 1) * 4 + (DWORD)strlen(mods[runs[r].mod].name) + 1;
+        for (int k = 0; k < runs[r].cnt; k++) { int at; has_mod(*(DWORD *)(m + runs[r].rva + k * 4), runs[r].mod, &at); need += 2 + (ex[at].name ? (DWORD)strlen(iname(&ex[at])) : 0) + 2; }
+    }
+    DWORD secsz = (need + PG - 1) & ~(PG - 1), nsec_off = (DWORD)((unsigned char *)(sh + ns) - m);
+    if (nsec_off + 40 > PG || simg0 > 0x20000000u) { free(runs); return m; }   /* no room in the header page for one more section */
+    unsigned char *n = realloc(m, simg0 + secsz); if (!n) { free(runs); return m; }
+    memset(n + simg0, 0, secsz); m = n;
+    d = (void *)m; nt = (void *)(m + d->e_lfanew); sh = IMAGE_FIRST_SECTION(nt);
+    DWORD desc = simg0, cur = simg0 + (DWORD)(nr + 1) * 20, minslot = 0xffffffffu, maxslot = 0;
+    for (int r = 0; r < nr; r++) {
+        DWORD oft = cur; cur += (DWORD)(runs[r].cnt + 1) * 4;
+        for (int k = 0; k < runs[r].cnt; k++) {
+            int at; DWORD slot = runs[r].rva + (DWORD)k * 4; has_mod(*(DWORD *)(m + slot), runs[r].mod, &at);
+            if (slot < minslot) minslot = slot;
+            if (slot + 4 > maxslot) maxslot = slot + 4;
+            if (ex[at].name) { *(DWORD *)(m + oft + k * 4) = cur; size_t l = strlen(iname(&ex[at])); memcpy(m + cur + 2, iname(&ex[at]), l); cur += 2 + (DWORD)l + 1; cur = (cur + 1) & ~1u; }
+            else *(DWORD *)(m + oft + k * 4) = 0x80000000u | ex[at].ord;
+            (*nimp)++;
+        }
+        size_t l = strlen(mods[runs[r].mod].name); memcpy(m + cur, mods[runs[r].mod].name, l); DWORD nameva = cur; cur += (DWORD)l + 1;
+        IMAGE_IMPORT_DESCRIPTOR *id = (void *)(m + desc + (DWORD)r * 20);
+        id->OriginalFirstThunk = oft; id->Name = nameva; id->FirstThunk = runs[r].rva;
+    }
+    *nrun = nr;
+    IMAGE_SECTION_HEADER *ns_ = &sh[ns]; memset(ns_, 0, sizeof *ns_); memcpy(ns_->Name, ".plimp", 6);
+    ns_->Misc.VirtualSize = need; ns_->VirtualAddress = simg0; ns_->SizeOfRawData = secsz; ns_->PointerToRawData = simg0; ns_->Characteristics = 0xC0000040u;
+    nt->FileHeader.NumberOfSections = (WORD)(ns + 1); nt->OptionalHeader.SizeOfImage = simg0 + secsz; nt->OptionalHeader.SizeOfHeaders = PG;
+    nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT] = (IMAGE_DATA_DIRECTORY){desc, (DWORD)(nr + 1) * 20};
+    nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IAT] = (IMAGE_DATA_DIRECTORY){minslot, maxslot - minslot};
+    nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT] = (IMAGE_DATA_DIRECTORY){0, 0};
+    *size = simg0 + secsz; free(runs); return m;
+}
+
 /* the live image becomes the file: file alignment = section alignment, raw = virtual, entry = OEP */
-static int dump(const char *path, DWORD oep_rva) {
+static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nrun) {
     unsigned char *m = calloc(simg, 1); if (!m) return 0;
     for (DWORD p = 0; p < simg; p += PG) rd(base + p, m + p, PG); /* unreadable page stays zero */
     IMAGE_DOS_HEADER *d = (void *)m; IMAGE_NT_HEADERS32 *nt = (void *)(m + d->e_lfanew);
@@ -101,14 +269,20 @@ static int dump(const char *path, DWORD oep_rva) {
         if (s[i].VirtualAddress + sz > simg) sz = simg > s[i].VirtualAddress ? simg - s[i].VirtualAddress : 0;
         s[i].PointerToRawData = s[i].VirtualAddress; s[i].SizeOfRawData = sz;
     }
-    FILE *f = fopen(path, "wb"); int ok = f && fwrite(m, 1, simg, f) == simg; if (f) fclose(f);
+    DWORD size = simg; *nimp = *nrun = 0;
+    if (rebuild) m = rebuild_imports(m, &size, nimp, nrun);
+    FILE *f = fopen(path, "wb"); int ok = f && fwrite(m, 1, size, f) == size; if (f) fclose(f);
     free(m); return ok;
 }
 
 int main(int argc, char **argv) {
-    DWORD tmo = 15000; int a = 1;
-    if (argc > 2 && !strcmp(argv[1], "-t")) { tmo = (DWORD)atoi(argv[2]); a = 3; }
-    if (argc - a != 2) { fprintf(stderr, "usage: oepdump [-t ms] <target.exe> <out.exe>\n"); return 1; }
+    DWORD tmo = 15000; int a = 1, rebuild = 1, nimp = 0, nrun = 0;
+    for (; a + 1 < argc && argv[a][0] == '-'; a++) {
+        if (!strcmp(argv[a], "-t") && a + 2 < argc) tmo = (DWORD)atoi(argv[++a]);
+        else if (!strcmp(argv[a], "-n")) rebuild = 0;   /* raw dump, imports exactly as found in memory */
+        else break;
+    }
+    if (argc - a != 2) { fprintf(stderr, "usage: oepdump [-t ms] [-n] <target.exe> <out.exe>\n"); return 1; }
     STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; DEBUG_EVENT e;
     if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_ONLY_THIS_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
     hp = pi.hProcess; DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, armed = 0, exitcode = -1; DWORD_PTR oep = 0;
@@ -150,14 +324,17 @@ int main(int argc, char **argv) {
             break;
         }
         case EXIT_PROCESS_DEBUG_EVENT: exitcode = (int)e.u.ExitProcess.dwExitCode; goto out;
-        case LOAD_DLL_DEBUG_EVENT: if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile); break;
+        case LOAD_DLL_DEBUG_EVENT:
+            if (nmodbase < 64) modbase[nmodbase++] = (DWORD)(DWORD_PTR)e.u.LoadDll.lpBaseOfDll;
+            if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
+            break;
         }
         if (!hit) ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont);
     }
 out:
-    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base)); TerminateProcess(hp, 0); }
+    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun); TerminateProcess(hp, 0); }
     else if (exitcode < 0) TerminateProcess(hp, 0);
-    printf("{\"found\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"events\":%lu,\"exit_code\":%d}\n",
-           hit, hit ? (unsigned long)(oep - base) : 0ul, (unsigned long)base, armed, (unsigned long)nw, (unsigned long)ncb, (unsigned long)nevt, exitcode);
+    printf("{\"found\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
+           hit, hit ? (unsigned long)(oep - base) : 0ul, (unsigned long)base, armed, (unsigned long)nw, (unsigned long)ncb, nimp, nrun, (unsigned long)nevt, exitcode);
     return hit ? 0 : 2;
 }
