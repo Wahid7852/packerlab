@@ -1,6 +1,8 @@
 #!/usr/bin/env python3.11
-"""Pack the live corpus (corpus/build-hold) with L1 to L4 + beacons into a folder to copy to the Windows box.
-Usage: live_bundle.py [outdir]   (default results/runs/bundle). Writes <outdir>/*.exe and manifest.json."""
+"""Pack the live corpus (corpus/build-hold) with L1 to L5 + beacons into a folder to copy to the Windows box.
+Usage: live_bundle.py [outdir]   (default results/runs/bundle). Writes <outdir>/*.exe and manifest.json.
+L5 (hollowing) entries carry layer:"L5" so live_run.py knows to scan the CHILD process it spawns, not the
+loader itself: the loader exits right after handoff, same as every real hollowing packer's own carrier."""
 import glob, json, os, subprocess, sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
@@ -9,12 +11,13 @@ from steal import steal_len
 
 def main(out):
     os.makedirs(out, exist_ok=True); man = []
-    for layer, flags in (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"])):
+    for layer, flags in (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"])):
         for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build-hold/*.exe"))):
             fl = flags + [str(steal_len(src))] if layer == "L4" else flags
             n = os.path.basename(src); dst = os.path.join(out, f"{layer}_{n}")
             info = json.loads(subprocess.run([os.path.join(ROOT, "build/packer"), "-b"] + fl + [src, dst, KEY], capture_output=True, text=True, check=True).stdout)
-            man.append({"program": n, "layer": layer, "file": os.path.basename(dst), "oep_rva": info["oep_rva"], "key": info["key"], "text_len": info["text_len"], **{k: info[k] for k in ("multilayer", "key2", "stolen_n", "stolen_hex")}})
+            extra = {k: info[k] for k in ("multilayer", "key2", "stolen_n", "stolen_hex")} if layer != "L5" else {"hollow": True}
+            man.append({"program": n, "layer": layer, "file": os.path.basename(dst), "oep_rva": info["oep_rva"], "key": info["key"], "text_len": info["text_len"], **extra})
     json.dump(man, open(os.path.join(out, "manifest.json"), "w"), indent=1)
     print(f"{len(man)} packed programs in {out}")
 

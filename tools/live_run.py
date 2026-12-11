@@ -2,7 +2,10 @@
 """WINDOWS SIDE. Stdlib only. Runs each packed sample from a bundle, reads its beacon file and exit state, runs pe-sieve on the
 live process, writes raw.json plus the dumps. No scoring here, live_ingest.py does that on Linux.
 Usage: python live_run.py <bundle_dir> <pe-sieve32.exe> [out_dir]   (x86 samples, so the 32-bit pe-sieve)
-Host run is for our own benign corpus only. Never feed this real malware: that goes in the sandbox."""
+Host run is for our own benign corpus only. Never feed this real malware: that goes in the sandbox.
+L5 (hollowing) is scanned differently: the launched process is the loader, which hands off to a same-image
+child and exits almost immediately, so there is nothing left on p.pid to scan by the time it would matter.
+find_child() polls tasklist for a second process with the same image name and a different pid."""
 import json, os, struct, subprocess, sys, tempfile, time
 
 WAIT = 5.0   # seconds a sample gets to reach its hold or exit
@@ -12,6 +15,27 @@ def beacon(cwd):
     p = os.path.join(cwd, "packerlab.bcn")
     d = open(p, "rb").read() if os.path.exists(p) else b""
     return [struct.unpack_from("<II", d, i)[0] for i in range(0, len(d) - 7, 8)]
+
+def find_child(image_name, exclude_pid, timeout):
+    """ponytail: tasklist CSV polling, not a handle-based lookup; fine for this lab's own single-tenant runs."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            out = subprocess.run(["tasklist", "/fi", f"imagename eq {image_name}", "/fo", "csv", "/nh"],
+                                  capture_output=True, text=True, timeout=10).stdout
+        except Exception:
+            out = ""
+        for line in out.splitlines():
+            parts = [x.strip('"') for x in line.split('","')]
+            if len(parts) >= 2 and parts[0].lower() == image_name.lower():
+                try:
+                    pid = int(parts[1])
+                except ValueError:
+                    continue
+                if pid != exclude_pid:
+                    return pid
+        time.sleep(0.1)
+    return None
 
 def run_one(bundle, e, out):
     cwd = tempfile.mkdtemp(prefix="pl-"); dumps = os.path.join(out, e["file"] + ".dumps"); os.makedirs(dumps, exist_ok=True)
@@ -23,12 +47,19 @@ def run_one(bundle, e, out):
     time.sleep(0.5)  # let main run and reach the hold
     exited = p.poll()
     r = {"program": e["program"], "layer": e["layer"], "file": e["file"], "oep_rva": e["oep_rva"], "key": e["key"],
-         "exited_before_scan": exited is not None, "exit_code": exited, "sieve_rc": None, "dumps": []}
-    if exited is None:
-        s = subprocess.run([sys.argv[2], "/pid", str(p.pid), "/dir", dumps] + SIEVE, capture_output=True, text=True, timeout=120)
+         "exited_before_scan": None, "exit_code": exited, "sieve_rc": None, "dumps": []}
+    if e.get("layer") == "L5":
+        target = find_child(e["file"], p.pid, WAIT)
+    else:
+        target = p.pid if exited is None else None
+    r["exited_before_scan"] = target is None
+    if target is not None:
+        s = subprocess.run([sys.argv[2], "/pid", str(target), "/dir", dumps] + SIEVE, capture_output=True, text=True, timeout=120)
         r["sieve_rc"] = s.returncode
         for root, _, fs in os.walk(dumps):
             r["dumps"] += [os.path.relpath(os.path.join(root, f), out) for f in fs if f.lower().endswith((".exe", ".dll"))]
+        subprocess.run(["taskkill", "/PID", str(target), "/F"], capture_output=True)
+    if exited is None:
         p.kill(); p.wait()
     r["stages"] = beacon(cwd)
     return r
