@@ -11,7 +11,7 @@ const TOOL_META = {
   'unipacker+wx': ['unipacker + wx', 'hop check off, write-then-execute on', 'uni+wx'],
   'upx-d': ['upx -d', 'static, never runs the file', 'upx-d'],
 };
-const PLANNED = [['L2', 'anti-debug'], ['L3', 'api hashing'], ['L4', 'stolen oep'], ['L5', 'hollowing']];
+const PLANNED = [['L5', 'hollowing']];
 // where on the S0..S4 line a verdict puts the dump. schematic order of events, not measured time.
 const STAGE_POS = { 'dumped-too-early': 0.06, 'oep-unrecovered': 0.67, 'oep-bytes-stolen': 0.8, 'imports-unrecovered': 0.9, recovered: 0.95, 'tool-crashed': 0.06 };
 const SLABS = [
