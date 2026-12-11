@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OEP-aware dumper check under wine (dynamic-wine, smoke only). Run: .venv/bin/python tools/test_oepdump.py
 Packs every corpus program with L1..L4, dumps with build/oepdump.exe, scores against the original.
-Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on L1/L2/L4, floor 0.9 on L3). L4 stolen bytes are reported, not asserted (known limit)."""
+Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on L1 to L3, L4 too). L4 stolen bytes are reported, not asserted (known limit)."""
 import glob, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
@@ -24,9 +24,7 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
             try: j = json.loads(r.stdout.strip().splitlines()[-1])
             except Exception: j = {"found": 0}
             s = score(src, out) if j["found"] and os.path.exists(out) else {}
-            # L3 under wine: the stub does not follow forwarded exports (kernel32 critical sections -> ntdll), so those IAT slots stay
-            # null and no address-based rebuild can name them (4 of ~45). Floor 0.9 catches a broken rebuild without pretending that is fixable here.
-            ok = bool(s) and s["oep_ok"] and s["imports"] >= (0.9 if layer == "L3" else 1.0) and (layer == "L4" or (s["text_match"] == 1.0 and s["oep_bytes_ok"]))
+            ok = bool(s) and s["oep_ok"] and s["imports"] >= 1.0 and (layer == "L4" or (s["text_match"] == 1.0 and s["oep_bytes_ok"]))
             print(f"{'ok ' if ok else 'BAD'} {layer} {n:10} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}")
             if not ok: bad.append((layer, n))
 assert not bad, bad
