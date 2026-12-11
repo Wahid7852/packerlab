@@ -18,6 +18,33 @@ packerlab builds its own packers, in layers of increasing evasion, over benign p
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
 - **Shows** the results in a static dashboard (`web/`) with a procedural 3D model of the PE peeling apart per packer layer.
 
+## Results
+
+One sample, three dumps. `L3_hello.exe` on real Windows (the packer hashes its imports and deletes the table). Output of `tools/base_result.py`, scored against ground truth from the repo's own files:
+
+```
+sample L3_hello.exe   ground truth: oep rva 0x1460, 46 imports
+
+tool                        entry rva  code match  oep bytes   imports
+packed file as shipped        0x22052        0.00      wrong      0.70
+pe-sieve /imp 1 (live)        0x22052        1.00         ok      0.98
+oepdump (live)                 0x1460        1.00         ok      1.00
+```
+
+pe-sieve recovers the code but leaves the entry point on the packer stub. oepdump stops at the tail jump, so the entry point is the real one, and it rebuilds the hidden imports from the live import table by address.
+
+The whole matrix (rows are programs grouped by packer layer, columns are tools, a red cell is a failure with its cause label):
+
+![results matrix, L1 to L5 by tool](docs/img/dashboard-matrix.png)
+
+The dashboard on top of it, reading `results/matrix.json`:
+
+![dashboard hero](docs/img/dashboard-hero.png)
+
+![a PE as stacked section slabs, the packer stub peeled off](docs/img/dashboard-plate.png)
+
+Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve and oepdump columns above are live runs on real Windows, unipacker and `upx -d` are emulated or static. `tools/build_site.sh` builds the landing page and dashboard into `dist/`.
+
 ## Packer layers
 
 | Layer | Technique | Status |
@@ -33,12 +60,6 @@ Each layer is an independent toggle on top of L1, so a failure can be re-run wit
 ## Stage beacons
 
 Every beacon-enabled sample writes a monotonic marker to a private ring file at fixed points: `S0` stub entered, `S1` anti-debug check passed (L2), `S2` imports resolved (L3), `S3` `.text` decrypted, `S4` tail jump to the real entry point. The harness reads this after each run and compares it against what the unpacker actually dumped, which is what turns "it failed" into a specific, attributable cause.
-
-## Results
-
-The current matrix (`results/matrix.json`) scores L1, L2, L3 and a UPX control across the full benign corpus against `upx -d`, `unipacker` (CLI default and with its section-hop check disabled), and two controls (`null`, `oracle`). All rows are `static` or `emulated`; a real Windows run (`mode: live`) is the next step, and only that mode is final.
-
-Open `web/` (serve the repo root, e.g. `python3 -m http.server`, then visit `/web/`) for the interactive matrix and the 3D plate.
 
 ## Quickstart
 
