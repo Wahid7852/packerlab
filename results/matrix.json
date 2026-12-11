@@ -24,6 +24,9 @@
   "L4": {
    "kind": "ours"
   },
+  "L5": {
+   "kind": "ours"
+  },
   "UPX": {
    "kind": "known"
   }

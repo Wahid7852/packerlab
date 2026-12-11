@@ -32,6 +32,8 @@ def main():
     live = sys.argv[1]; mp = sys.argv[sys.argv.index("--matrix") + 1] if "--matrix" in sys.argv else os.path.join(ROOT, "results/matrix.json")
     m = json.load(open(mp)); new = rows_from(live)
     m["rows"] = [x for x in m["rows"] if not (x["mode"] == "live" and x["tool"] == "pe-sieve")] + new
+    for x in new:
+        m["layers"].setdefault(x["layer"], {"kind": "ours"})  # a live-only layer (e.g. L5) never goes through harness.py
     json.dump(m, open(mp, "w"), indent=1, sort_keys=True); open(mp, "a").write("\n")
     for x in new: print(x["layer"], x["program"], x["verdict"], x["stages"])
 
