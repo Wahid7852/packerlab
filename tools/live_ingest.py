@@ -1,5 +1,5 @@
 #!/usr/bin/env python3.11
-"""Score a live_run.py result folder against ground truth and merge `live` pe-sieve rows into results/matrix.json.
+"""Score a live_run.py (pe-sieve) or live_dump.py (oepdump) result folder against ground truth and merge `live` rows into results/matrix.json.
 Usage: live_ingest.py <live_out_dir> [--matrix results/matrix.json]"""
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
@@ -28,10 +28,27 @@ def rows_from(live_dir):
                      "truth": {"oep_rva": r["oep_rva"], "key": r["key"]}})
     return rows
 
+def dump_rows_from(live_dir):
+    """rows for oepdump (live_dump.py output). found=0 or a missing dump is `no-dump`, a nonzero rc other than 2 (no OEP event) is `tool-crashed`."""
+    raw = json.load(open(os.path.join(live_dir, "raw_dump.json"))); rows = []
+    for r in raw["runs"]:
+        orig = os.path.join(ROOT, "corpus/build-hold", r["program"]); path = os.path.join(live_dir, r["dump"]) if r["dump"] else None
+        f = {"tool_crashed": r["rc"] not in (0, 2), "dump": path, "stages": r["stages"], "exit_abnormal": False, "score": None}
+        if path:
+            try: f["score"] = score(orig, path)
+            except pefile.PEFormatError: f["dump"] = None
+        res = r["result"] or {}
+        rows.append({"program": r["program"], "layer": r["layer"], "tool": "oepdump", "mode": "live", "verdict": verdict(f),
+                     "score": f["score"], "stages": r["stages"], "host": raw.get("host", ""),
+                     "note": f"imports rebuilt {res.get('imports_rebuilt', 0)} in {res.get('import_runs', 0)} runs, {res.get('tls_callbacks_skipped', 0)} tls callbacks skipped",
+                     "seconds": 0, "truth": {"oep_rva": r["oep_rva"], "key": r["key"]}})
+    return rows
+
 def main():
     live = sys.argv[1]; mp = sys.argv[sys.argv.index("--matrix") + 1] if "--matrix" in sys.argv else os.path.join(ROOT, "results/matrix.json")
-    m = json.load(open(mp)); new = rows_from(live)
-    m["rows"] = [x for x in m["rows"] if not (x["mode"] == "live" and x["tool"] == "pe-sieve")] + new
+    tool, rows_fn = ("oepdump", dump_rows_from) if os.path.exists(os.path.join(live, "raw_dump.json")) else ("pe-sieve", rows_from)
+    m = json.load(open(mp)); new = rows_fn(live)
+    m["rows"] = [x for x in m["rows"] if not (x["mode"] == "live" and x["tool"] == tool)] + new
     for x in new:
         m["layers"].setdefault(x["layer"], {"kind": "ours"})  # a live-only layer (e.g. L5) never goes through harness.py
     json.dump(m, open(mp, "w"), indent=1, sort_keys=True); open(mp, "a").write("\n")
