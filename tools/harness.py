@@ -8,6 +8,7 @@ mode of a row says how it ran: `emulated` (unipacker, no OS), `dynamic-wine`, `l
 import argparse, glob, json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
+from steal import steal_len
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 KEY = "5a3c91e7"
@@ -43,8 +44,10 @@ def pack(layer, src, dst):
         if r.returncode != 0:
             return None
         return {"key": None, "oep_rva": score(src, src)["orig_oep_rva"], "text_len": None}
-    assert layer in ("L1", "L2", "L3"), "only L1, L2, L3 and UPX exist so far"
-    flags = {"L2": ["-a"], "L3": ["-i"]}.get(layer, [])  # each layer is L1 plus one toggle, so L1 vs L2/L3 is the ablation
+    assert layer in ("L1", "L2", "L3", "L4"), "only L1 to L4 and UPX exist so far"
+    flags = {"L2": ["-a"], "L3": ["-i"]}.get(layer, [])
+    if layer == "L4":  # second decrypt layer plus stolen entry bytes, the cut chosen per program
+        flags = ["-m", "-s", str(steal_len(src))]  # each layer is L1 plus one toggle, so L1 vs L2/L3 is the ablation
     r = subprocess.run([os.path.join(ROOT, "build/packer")] + flags + [src, dst, KEY], capture_output=True, text=True, timeout=30, check=True)
     return json.loads(r.stdout)
 
@@ -95,21 +98,26 @@ def run_oracle(packed, work, info):
     t = next(x for x in pe.sections if x.Name.rstrip(b"\0") == b".text")
     k = int(info["key"], 16).to_bytes(4, "little")
     raw = pe.get_data(t.VirtualAddress, info["text_len"])
-    pe.set_bytes_at_offset(t.PointerToRawData, bytes(b ^ k[i & 3] for i, b in enumerate(raw)))
+    if info.get("multilayer"):
+        k2 = int(info["key2"], 16).to_bytes(4, "little"); raw = bytes((b - k2[i & 3]) & 255 for i, b in enumerate(raw))
+    out_b = bytearray(b ^ k[i & 3] for i, b in enumerate(raw))
+    if info.get("stolen_n"):
+        o = info["oep_rva"] - t.VirtualAddress; out_b[o:o + info["stolen_n"]] = bytes.fromhex(info["stolen_hex"])
+    pe.set_bytes_at_offset(t.PointerToRawData, bytes(out_b))
     pe.OPTIONAL_HEADER.AddressOfEntryPoint = info["oep_rva"]
     out = os.path.join(work, "oracle.exe"); pe.write(out)
     return {"dump": out, "tool_crashed": False, "note": "control: known key and OEP"}
 
 
 # name: (mode, fn, layers it applies to). upx -d reads the file and never runs it, so its mode is static.
-TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1", "L2", "L3"}),
+TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1", "L2", "L3", "L4"}),
          "unipacker": ("emulated", run_unipacker, None), "unipacker+wx": ("emulated", run_unipacker_wx, None), "upx-d": ("static", run_upx_d, None)}
-LAYER_KIND = {"L1": "ours", "L2": "ours", "L3": "ours", "UPX": "known"}
+LAYER_KIND = {"L1": "ours", "L2": "ours", "L3": "ours", "L4": "ours", "UPX": "known"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tools", default="null,oracle,unipacker,unipacker+wx,upx-d"); ap.add_argument("--layers", default="L1,L2,L3,UPX")
+    ap.add_argument("--tools", default="null,oracle,unipacker,unipacker+wx,upx-d"); ap.add_argument("--layers", default="L1,L2,L3,L4,UPX")
     ap.add_argument("--out", default=os.path.join(ROOT, "results/matrix.json"))
     a = ap.parse_args()
     rows = []
