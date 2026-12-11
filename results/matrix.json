@@ -2388,6 +2388,522 @@
     "oep_rva": 5216
    },
    "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3111,
+    "imports_dump": 49,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3774,
+    "imports_dump": 54,
+    "imports_orig": 53,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3725,
+    "imports_dump": 52,
+    "imports_orig": 51,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 139334,
+    "imports": 0.3043,
+    "imports_dump": 50,
+    "imports_orig": 46,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 147526,
+    "imports": 0.3673,
+    "imports_dump": 53,
+    "imports_orig": 49,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L1",
+   "mode": "live",
+   "note": "",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3111,
+    "imports_dump": 49,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3111,
+    "imports_dump": 49,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3774,
+    "imports_dump": 54,
+    "imports_orig": 53,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3725,
+    "imports_dump": 52,
+    "imports_orig": 51,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 139334,
+    "imports": 0.3043,
+    "imports_dump": 50,
+    "imports_orig": 46,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 147526,
+    "imports": 0.3673,
+    "imports_dump": 53,
+    "imports_orig": 49,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L2",
+   "mode": "live",
+   "note": "",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3111,
+    "imports_dump": 49,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    1,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.2222,
+    "imports_dump": 41,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.3019,
+    "imports_dump": 49,
+    "imports_orig": 53,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.2941,
+    "imports_dump": 47,
+    "imports_orig": 51,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 139334,
+    "imports": 0.2174,
+    "imports_dump": 42,
+    "imports_orig": 46,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 147526,
+    "imports": 0.2857,
+    "imports_dump": 45,
+    "imports_orig": 49,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "L3",
+   "mode": "live",
+   "note": "",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 143430,
+    "imports": 0.2222,
+    "imports_dump": 41,
+    "imports_orig": 45,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [
+    0,
+    2,
+    3,
+    4
+   ],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": "5a3c91e7",
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
   }
  ],
  "schema": 1
