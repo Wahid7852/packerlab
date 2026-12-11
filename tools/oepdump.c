@@ -8,7 +8,10 @@
  * TLS callbacks that live in written code (the CRT has them) run before the OEP: they are let through under a DR0 breakpoint on their return address.
  * Imports are rebuilt from the live IAT by address (see rebuild_imports), -n skips that.
  * ponytail: page granularity (a page the stub both runs from and writes to looks like a hit, not seen in this corpus),
- * main image only (no child process yet),  */
+ * only the main image of the launched process and of one hollowed child (a third process is ignored).
+ *
+ * L5 (hollowing): the loader process exits after handing off. The child image was written by the parent, so its code pages start out
+ * WRITTEN and the first non-callback execute is the OEP. */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,14 +20,32 @@
 #define PG 0x1000u
 enum { UNTRACKED = 0, CLEAN = 1, WRITTEN = 2 };
 
-static HANDLE hp; static DWORD_PTR base; static DWORD simg; static unsigned char *st; static DWORD *orig;
+/* per debuggee state. Two at most: the launched process and, for L5 (hollowing), the child it spawns. The macros below make every helper act on `cur`. */
+struct P {
+    DWORD pid; HANDLE h; DWORD_PTR base; DWORD simg; unsigned char *st; DWORD *orig;
+    DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
+    DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
+    DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed;
+};
+static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
+#define hp cur->h
+#define base cur->base
+#define simg cur->simg
+#define st cur->st
+#define orig cur->orig
+#define tlscb cur->tlscb
+#define ntls cur->ntls
+#define retva cur->retva
+#define relax cur->relax
+#define incb cur->incb
+#define nrelax cur->nrelax
+#define modbase cur->modbase
+#define nmodbase cur->nmodbase
 
 static void protect(DWORD page, DWORD prot) { DWORD old; VirtualProtectEx(hp, (void *)(base + page * PG), PG, prot, &old); }
 
 static void restore_all(void) { for (DWORD i = 0; i < simg / PG; i++) if (st[i]) { protect(i, orig[i]); st[i] = UNTRACKED; } }
 
-static DWORD tlscb[64]; static int ntls = -1;           /* callback VAs from the live TLS directory, loaded on first need */
-static DWORD retva, relax[256]; static int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
 
 static int rd(DWORD_PTR a, void *b, SIZE_T n) { SIZE_T got; return ReadProcessMemory(hp, (void *)a, b, n, &got) && got == n; }
 
@@ -66,8 +87,8 @@ static void patch_peb(HANDLE th, void *tls_base) {
     if (rd(peb + 0x68, &ngf, 4)) { ngf &= ~0x70u; WriteProcessMemory(hp, (void *)(peb + 0x68), &ngf, 4, 0); }
 }
 
-/* track every executable section of the main image. returns pages tracked */
-static int arm(void) {
+/* track every executable section of the main image. returns pages tracked. written=1 for a hollowed child: its code was written by the parent already. */
+static int arm(int written) {
     unsigned char hdr[PG]; if (!rd(base, hdr, PG)) return -1;
     IMAGE_DOS_HEADER *d = (void *)hdr; IMAGE_NT_HEADERS32 *nt = (void *)(hdr + d->e_lfanew);
     if ((DWORD)d->e_lfanew > PG - sizeof *nt - 40 * 20 || nt->Signature != IMAGE_NT_SIGNATURE) return -1;
@@ -81,7 +102,7 @@ static int arm(void) {
         for (DWORD p = lo; p < hi && p < simg / PG; p++) {
             MEMORY_BASIC_INFORMATION m;
             if (!VirtualQueryEx(hp, (void *)(base + p * PG), &m, sizeof m)) continue;
-            orig[p] = m.Protect; st[p] = CLEAN; protect(p, PAGE_NOACCESS); n++;
+            orig[p] = m.Protect; st[p] = written ? WRITTEN : CLEAN; protect(p, PAGE_NOACCESS); n++;
         }
     }
     return n;
@@ -97,7 +118,7 @@ static int arm(void) {
  * ponytail: one DLL per run (a run is split where the module changes), no bound/delay imports, ordinal-only exports
  * named by ordinal, an isolated single slot is kept only inside a section that already has a longer run. */
 typedef struct { DWORD addr; int mod; const char *name; DWORD ord; } Exp;
-static struct { DWORD base; unsigned char *img; DWORD size; const char *name; } mods[64]; static int nmods; static DWORD modbase[64]; static int nmodbase;
+static struct { DWORD mb; unsigned char *img; DWORD size; const char *name; } mods[64]; static int nmods;
 static Exp *ex; static int nex, capex;
 
 static void add_exp(DWORD addr, int mod, const char *name, DWORD ord) {
@@ -125,7 +146,7 @@ static void load_mod(DWORD b) {
     IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
     static const char *dllname_unknown = "?"; const char *nm = inb(sz, x->Name, 1) ? (const char *)img + x->Name : dllname_unknown;
     if (!inb(sz, x->Name, 1) || !memchr(nm, 0, sz - x->Name < 64 ? sz - x->Name : 64)) nm = dllname_unknown;
-    mods[nmods].base = b; mods[nmods].img = img; mods[nmods].size = sz; mods[nmods].name = nm; nmods++;
+    mods[nmods].mb = b; mods[nmods].img = img; mods[nmods].size = sz; mods[nmods].name = nm; nmods++;
 }
 
 static void index_exports(int mi) {
@@ -140,7 +161,7 @@ static void index_exports(int mi) {
         DWORD rva = fn[i]; if (!rva) continue;
         const char *name = 0; for (DWORD k = 0; k < nn; k++) if (ords[k] == i && inb(sz, names[k], 1)) { name = (const char *)img + names[k]; break; }  /* ponytail: O(nf*nn), a few ms per DLL */
         if (rva >= ed.VirtualAddress && rva - ed.VirtualAddress < ed.Size) continue;   /* forwarder, second pass */
-        add_exp(mods[mi].base + rva, mi, name, x->Base + i);
+        add_exp(mods[mi].mb + rva, mi, name, x->Base + i);
     }
 }
 
@@ -299,30 +320,40 @@ int main(int argc, char **argv) {
     }
     if (argc - a != 2) { fprintf(stderr, "usage: oepdump [-t ms] [-n] <target.exe> <out.exe>\n"); return 1; }
     STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; DEBUG_EVENT e;
-    if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_ONLY_THIS_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
-    hp = pi.hProcess; DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, armed = 0, exitcode = -1; DWORD_PTR oep = 0;
+    /* DEBUG_PROCESS, not ONLY_THIS: an L5 loader hands off to a child process and exits, and the OEP event is in the child */
+    if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
+    ps[0].pid = pi.dwProcessId; CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, exitcode = -1, root_gone = 0; DWORD_PTR oep = 0;
     while (!hit) {
         DWORD left = tmo - (GetTickCount() - t0);
         if ((int)left <= 0 || !WaitForDebugEvent(&e, left)) break;
         nevt++; DWORD cont = DBG_CONTINUE;
+        if (nps > 0 && e.dwProcessId == ps[0].pid) cur = &ps[0]; else if (nps > 1 && e.dwProcessId == ps[1].pid) cur = &ps[1];
         switch (e.dwDebugEventCode) {
         case CREATE_PROCESS_DEBUG_EVENT:
-            base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
-            patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
-            armed = arm();
+            if (nps < 2) {
+                cur = &ps[nps]; cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
+                patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
+                if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint */
+                nps++;
+            }
             if (e.u.CreateProcessInfo.hFile) CloseHandle(e.u.CreateProcessInfo.hFile);
             break;
         case EXCEPTION_DEBUG_EVENT: {
             EXCEPTION_RECORD *r = &e.u.Exception.ExceptionRecord;
             cont = DBG_EXCEPTION_NOT_HANDLED;
-            if (r->ExceptionCode == EXCEPTION_BREAKPOINT && nevt < 8) { cont = DBG_CONTINUE; break; } /* the loader's own initial int3 */
+            if (r->ExceptionCode == EXCEPTION_BREAKPOINT && !cur->bp_seen) {   /* the loader's own initial int3 */
+                cur->bp_seen = 1; cont = DBG_CONTINUE;
+                if (cur->pending) { cur->pending = 0; cur->armed = arm(1); }  /* hollowed child: image is in place, loader init done, nothing of it has run */
+                break;
+            }
             if (incb && !(r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2 && in_tracked(r->ExceptionInformation[1]))) {
                 end_cb(e.dwThreadId);   /* it returned (DR0 trap), or died on an exception the loader swallows: either way it is over */
                 if (r->ExceptionCode == EXCEPTION_SINGLE_STEP) { cont = DBG_CONTINUE; break; }
             }
             if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !e.u.Exception.dwFirstChance || r->NumberParameters < 2) break;
             DWORD_PTR va = r->ExceptionInformation[1]; DWORD pg = (DWORD)((va - base) / PG);
-            if (va < base || va - base >= simg || !st[pg]) break;
+            if (!st || va < base || va - base >= simg || !st[pg]) break;
             cont = DBG_CONTINUE;
             if (r->ExceptionInformation[0] == 1) { st[pg] = WRITTEN; nw++; protect(pg, PAGE_READWRITE); }  /* ponytail: assumes RW is NX under DEP, see test */
             else if (va == (DWORD_PTR)r->ExceptionAddress) {                                   /* execute */
@@ -338,7 +369,10 @@ int main(int argc, char **argv) {
             } else protect(pg, PAGE_READONLY);                                                 /* read of a clean page */
             break;
         }
-        case EXIT_PROCESS_DEBUG_EVENT: exitcode = (int)e.u.ExitProcess.dwExitCode; goto out;
+        case EXIT_PROCESS_DEBUG_EVENT:
+            exitcode = (int)e.u.ExitProcess.dwExitCode;
+            if (cur == &ps[0] && nps > 1 && !root_gone) { root_gone = 1; break; }   /* the L5 loader exits right after handoff, the child is the target */
+            goto out;
         case LOAD_DLL_DEBUG_EVENT:
             if (nmodbase < 64) modbase[nmodbase++] = (DWORD)(DWORD_PTR)e.u.LoadDll.lpBaseOfDll;
             if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
@@ -346,10 +380,12 @@ int main(int argc, char **argv) {
         }
         if (!hit) ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont);
     }
-out:
-    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun, &nstolen); TerminateProcess(hp, 0); }
-    else if (exitcode < 0) TerminateProcess(hp, 0);
-    printf("{\"found\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
-           hit, hit ? (unsigned long)(oep - base) : 0ul, (unsigned long)base, armed, (unsigned long)nw, (unsigned long)ncb, nstolen, nimp, nrun, (unsigned long)nevt, exitcode);
+out:;
+    int child = hit && cur == &ps[1], armed = cur->armed;
+    DWORD_PTR rbase = base;
+    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun, &nstolen); }
+    for (int i = 0; i < nps; i++) if (!(i == 0 && root_gone)) TerminateProcess(ps[i].h, 0);
+    printf("{\"found\":%d,\"child\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
+           hit, child, hit ? (unsigned long)(oep - rbase) : 0ul, (unsigned long)rbase, armed, (unsigned long)nw, (unsigned long)ncb, nstolen, nimp, nrun, (unsigned long)nevt, exitcode);
     return hit ? 0 : 2;
 }
