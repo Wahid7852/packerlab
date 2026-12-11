@@ -254,12 +254,27 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
     *size = simg0 + secsz; free(runs); return m;
 }
 
+/* Stolen entry bytes (L4): the packer moved the first k bytes of the program to a trampoline and left `jmp trampoline` at the OEP.
+ * Trampoline shape: k stolen bytes, then `jmp OEP+k`. So if the OEP starts with an E9 whose target ends in an E9 that lands back at
+ * OEP+k, those k bytes are the program's and go back where they came from. Returns k, 0 if the shape is not there.
+ * ponytail: rel32 jmp only, no pad check. A packer that mutates the stolen instructions or chains trampolines is not undone. */
+static int repair_stolen(unsigned char *m, DWORD size, DWORD oep) {
+    if (!inb(size, oep, 5) || m[oep] != 0xE9) return 0;
+    DWORD t = oep + 5 + *(DWORD *)(m + oep + 1);
+    for (DWORD k = 5; k <= 32; k++) {
+        if (!inb(size, t, k + 5) || !inb(size, oep, k)) return 0;
+        if (m[t + k] == 0xE9 && t + k + 5 + *(DWORD *)(m + t + k + 1) == oep + k) { memcpy(m + oep, m + t, k); return (int)k; }
+    }
+    return 0;
+}
+
 /* the live image becomes the file: file alignment = section alignment, raw = virtual, entry = OEP */
-static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nrun) {
+static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nrun, int *nstolen) {
     unsigned char *m = calloc(simg, 1); if (!m) return 0;
     for (DWORD p = 0; p < simg; p += PG) rd(base + p, m + p, PG); /* unreadable page stays zero */
     IMAGE_DOS_HEADER *d = (void *)m; IMAGE_NT_HEADERS32 *nt = (void *)(m + d->e_lfanew);
     nt->OptionalHeader.AddressOfEntryPoint = oep_rva;
+    *nstolen = repair_stolen(m, simg, oep_rva);
     nt->OptionalHeader.FileAlignment = nt->OptionalHeader.SectionAlignment;
     nt->OptionalHeader.CheckSum = 0;
     IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
@@ -276,7 +291,7 @@ static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nr
 }
 
 int main(int argc, char **argv) {
-    DWORD tmo = 15000; int a = 1, rebuild = 1, nimp = 0, nrun = 0;
+    DWORD tmo = 15000; int a = 1, rebuild = 1, nimp = 0, nrun = 0, nstolen = 0;
     for (; a + 1 < argc && argv[a][0] == '-'; a++) {
         if (!strcmp(argv[a], "-t") && a + 2 < argc) tmo = (DWORD)atoi(argv[++a]);
         else if (!strcmp(argv[a], "-n")) rebuild = 0;   /* raw dump, imports exactly as found in memory */
@@ -332,9 +347,9 @@ int main(int argc, char **argv) {
         if (!hit) ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont);
     }
 out:
-    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun); TerminateProcess(hp, 0); }
+    if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun, &nstolen); TerminateProcess(hp, 0); }
     else if (exitcode < 0) TerminateProcess(hp, 0);
-    printf("{\"found\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
-           hit, hit ? (unsigned long)(oep - base) : 0ul, (unsigned long)base, armed, (unsigned long)nw, (unsigned long)ncb, nimp, nrun, (unsigned long)nevt, exitcode);
+    printf("{\"found\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
+           hit, hit ? (unsigned long)(oep - base) : 0ul, (unsigned long)base, armed, (unsigned long)nw, (unsigned long)ncb, nstolen, nimp, nrun, (unsigned long)nevt, exitcode);
     return hit ? 0 : 2;
 }
