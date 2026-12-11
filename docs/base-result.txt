@@ -1,0 +1,6 @@
+sample L3_hello.exe   ground truth: oep rva 0x1460, 46 imports
+
+tool                        entry rva  code match  oep bytes   imports
+packed file as shipped        0x22052        0.00      wrong      0.70
+pe-sieve /imp 1 (live)        0x22052        1.00         ok      0.98
+oepdump (live)                 0x1460        1.00         ok      1.00
