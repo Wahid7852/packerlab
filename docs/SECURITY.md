@@ -15,7 +15,9 @@ Date 2026-12-11. Scope: `src/packer.c`, `src/stub_x86.c`, `src/Makefile`, `tools
 - **Key stored in the stub in plaintext.** L1 is meant to be weak, the oracle control depends on it.
 - **Beacon builds write `packerlab.bcn` to the current directory** with a relative `CreateFileA`. Beacon builds are for our own corpus only.
 - **Beacon export lookup trusts the in-process module.** `find_export` does not range-check the export tables of kernelbase or kernel32. Those are system DLLs mapped by the loader, not input.
-- **API and module lookups use 32-bit djb2 hashes.** No collision on Wine's kernelbase (tested). It has not been checked against real Windows DLLs. The first live run must confirm stages 0, 3 and 4 appear, which also confirms the hashes.
+- **API and module lookups use 32-bit djb2 hashes.** No collision on Wine's kernelbase (tested). Confirmed on real Windows on 2026-12-12: the live run reached every expected beacon stage for L1 to L3.
+- **L4 `-s N` trusts the caller's cut.** The packer bounds-checks the range and refuses a TLS callback inside it, but does not decode instructions. A cut through an instruction or over a relative branch gives a wrong output file, never an out-of-bounds write (`steal.py` picks safe cuts, fuzzed with `-s` on mutated headers). The stolen block is RWX in `.pk` next to the stub.
+- **L4 second layer is a byte-add with a key derived from the first.** Weak on purpose, it exists to give a dumper two states to stop in, not to resist analysis.
 - **`<out>.tmp` is a predictable name** in the packer. Single-user local tool, so a symlink attack needs an attacker who already controls the output directory.
 
 ## Not a risk here, by construction
