@@ -49,11 +49,25 @@ static void restore_all(void) { for (DWORD i = 0; i < simg / PG; i++) if (st[i])
 
 static int rd(DWORD_PTR a, void *b, SIZE_T n) { SIZE_T got; return ReadProcessMemory(hp, (void *)a, b, n, &got) && got == n; }
 
+/* Everything read out of a debuggee is untrusted (a packed sample controls its own headers, and any DLL it loads). nt_of() is the one place that
+ * decides a header block is usable: DOS magic, NT header, 32-bit optional header with all 16 data directories, and the whole section table inside
+ * the first `size` bytes. Code after it indexes sections and directories without re-checking those. */
+static IMAGE_NT_HEADERS32 *nt_of(unsigned char *h, DWORD size) {
+    if (size < sizeof(IMAGE_DOS_HEADER) || ((IMAGE_DOS_HEADER *)h)->e_magic != IMAGE_DOS_SIGNATURE) return 0;
+    DWORD o = (DWORD)((IMAGE_DOS_HEADER *)h)->e_lfanew;
+    if (o > size || size - o < sizeof(IMAGE_NT_HEADERS32)) return 0;
+    IMAGE_NT_HEADERS32 *nt = (void *)(h + o);
+    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC || nt->FileHeader.SizeOfOptionalHeader < sizeof(IMAGE_OPTIONAL_HEADER32)) return 0;
+    DWORD so = o + 4 + (DWORD)sizeof(IMAGE_FILE_HEADER) + nt->FileHeader.SizeOfOptionalHeader;
+    if (so > size || (DWORD)nt->FileHeader.NumberOfSections * sizeof(IMAGE_SECTION_HEADER) > size - so) return 0;
+    return nt;
+}
+
 static int is_tls_cb(DWORD_PTR va) {
     if (ntls < 0) {
         unsigned char h[PG]; DWORD tva = 0, arr = 0; ntls = 0;
         if (!rd(base, h, PG)) return 0;
-        IMAGE_NT_HEADERS32 *nt = (void *)(h + ((IMAGE_DOS_HEADER *)h)->e_lfanew);
+        IMAGE_NT_HEADERS32 *nt = nt_of(h, PG); if (!nt) return 0;
         tva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS].VirtualAddress;
         if (tva && rd(base + tva + 12, &arr, 4) && arr)   /* IMAGE_TLS_DIRECTORY32.AddressOfCallBacks, a VA */
             for (; ntls < 63 && rd(arr + 4 * ntls, &tlscb[ntls], 4) && tlscb[ntls]; ntls++) ;
@@ -90,8 +104,7 @@ static void patch_peb(HANDLE th, void *tls_base) {
 /* track every executable section of the main image. returns pages tracked. written=1 for a hollowed child: its code was written by the parent already. */
 static int arm(int written) {
     unsigned char hdr[PG]; if (!rd(base, hdr, PG)) return -1;
-    IMAGE_DOS_HEADER *d = (void *)hdr; IMAGE_NT_HEADERS32 *nt = (void *)(hdr + d->e_lfanew);
-    if ((DWORD)d->e_lfanew > PG - sizeof *nt - 40 * 20 || nt->Signature != IMAGE_NT_SIGNATURE) return -1;
+    IMAGE_NT_HEADERS32 *nt = nt_of(hdr, PG); if (!nt) return -1;
     simg = nt->OptionalHeader.SizeOfImage;
     if (simg == 0 || simg > 0x10000000u) return -1;
     st = calloc(simg / PG + 1, 1); orig = calloc(simg / PG + 1, sizeof *orig);
@@ -126,6 +139,12 @@ static void add_exp(DWORD addr, int mod, const char *name, DWORD ord) {
     ex[nex++] = (Exp){addr, mod, name, ord};
 }
 static int cmp_exp(const void *a, const void *b) { const Exp *x = a, *y = b; return x->addr < y->addr ? -1 : x->addr > y->addr ? 1 : x->mod - y->mod; }
+/* a non-empty NUL-terminated string at rva inside the image copy, at most 256 bytes, or NULL. strlen on a debuggee-supplied name could run off the buffer. */
+static const char *str_at(const unsigned char *img, DWORD sz, DWORD rva) {
+    if (rva >= sz) return 0;
+    DWORD n = sz - rva < 256 ? sz - rva : 256;
+    return memchr(img + rva, 0, n) && img[rva] ? (const char *)img + rva : 0;   /* empty name counts as none */
+}
 static int inb(DWORD sz, DWORD off, DWORD len) { return off <= sz && len <= sz - off; }
 static int mod_by_name(const char *want, size_t n) {   /* "KERNELBASE" or "kernelbase" against module name minus .dll */
     for (int i = 0; i < nmods; i++) { size_t l = strlen(mods[i].name); if (l > 4 && !_strnicmp(mods[i].name + l - 4, ".dll", 4)) l -= 4; if (l == n && !_strnicmp(mods[i].name, want, n)) return i; }
@@ -134,55 +153,60 @@ static int mod_by_name(const char *want, size_t n) {   /* "KERNELBASE" or "kerne
 
 static void load_mod(DWORD b) {
     unsigned char h[PG]; if (nmods >= 64 || !rd(b, h, PG)) return;
-    IMAGE_DOS_HEADER *d = (void *)h; if (d->e_magic != IMAGE_DOS_SIGNATURE || (DWORD)d->e_lfanew > PG - 0x100) return;
-    IMAGE_NT_HEADERS32 *nt = (void *)(h + d->e_lfanew);
-    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC) return;
+    IMAGE_NT_HEADERS32 *nt = nt_of(h, PG); if (!nt) return;
     DWORD sz = nt->OptionalHeader.SizeOfImage; if (!sz || sz > 0x4000000) return;
     unsigned char *img = calloc(sz, 1); if (!img) return;
     for (DWORD o = 0; o < sz; o += PG) rd(b + o, img + o, sz - o < PG ? sz - o : PG);
-    nt = (void *)(img + d->e_lfanew);
+    nt = nt_of(img, sz); if (!nt) { free(img); return; }
     IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
     if (!ed.VirtualAddress || !inb(sz, ed.VirtualAddress, 40)) { free(img); return; }
     IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
-    static const char *dllname_unknown = "?"; const char *nm = inb(sz, x->Name, 1) ? (const char *)img + x->Name : dllname_unknown;
-    if (!inb(sz, x->Name, 1) || !memchr(nm, 0, sz - x->Name < 64 ? sz - x->Name : 64)) nm = dllname_unknown;
+    const char *nm = str_at(img, sz, x->Name); if (!nm || strlen(nm) > 63) nm = "?";
     mods[nmods].mb = b; mods[nmods].img = img; mods[nmods].size = sz; mods[nmods].name = nm; nmods++;
 }
 
-static void index_exports(int mi) {
+static int mlo[64], mhi[64];   /* this module's exports (before the alias pass) are ex[mlo..mhi) */
+
+/* function index -> export name (or NULL), O(nf + nn). Returns the table (caller frees) and the directory pieces, or NULL if the export directory is not sane. */
+static const char **export_names(int mi, IMAGE_EXPORT_DIRECTORY **xo, IMAGE_DATA_DIRECTORY *edo, const DWORD **fno) {
     unsigned char *img = mods[mi].img; DWORD sz = mods[mi].size;
-    IMAGE_NT_HEADERS32 *nt = (void *)(img + ((IMAGE_DOS_HEADER *)img)->e_lfanew);
+    IMAGE_NT_HEADERS32 *nt = nt_of(img, sz); if (!nt) return 0;
     IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    if (!inb(sz, ed.VirtualAddress, sizeof(IMAGE_EXPORT_DIRECTORY))) return 0;
     IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
     DWORD nf = x->NumberOfFunctions, nn = x->NumberOfNames;
-    if (nf > 0x10000 || nn > 0x10000 || !inb(sz, x->AddressOfFunctions, nf * 4) || !inb(sz, x->AddressOfNames, nn * 4) || !inb(sz, x->AddressOfNameOrdinals, nn * 2)) return;
-    const DWORD *fn = (void *)(img + x->AddressOfFunctions), *names = (void *)(img + x->AddressOfNames); const WORD *ords = (void *)(img + x->AddressOfNameOrdinals);
-    for (DWORD i = 0; i < nf; i++) {
-        DWORD rva = fn[i]; if (!rva) continue;
-        const char *name = 0; for (DWORD k = 0; k < nn; k++) if (ords[k] == i && inb(sz, names[k], 1)) { name = (const char *)img + names[k]; break; }  /* ponytail: O(nf*nn), a few ms per DLL */
-        if (rva >= ed.VirtualAddress && rva - ed.VirtualAddress < ed.Size) continue;   /* forwarder, second pass */
-        add_exp(mods[mi].mb + rva, mi, name, x->Base + i);
-    }
+    if (nf > 0x10000 || nn > 0x10000 || !inb(sz, x->AddressOfFunctions, nf * 4) || !inb(sz, x->AddressOfNames, nn * 4) || !inb(sz, x->AddressOfNameOrdinals, nn * 2)) return 0;
+    const DWORD *names = (void *)(img + x->AddressOfNames); const WORD *ords = (void *)(img + x->AddressOfNameOrdinals);
+    const char **nm = calloc(nf ? nf : 1, sizeof *nm); if (!nm) return 0;
+    for (DWORD k = 0; k < nn; k++) if (ords[k] < nf && !nm[ords[k]]) nm[ords[k]] = str_at(img, sz, names[k]);
+    *xo = x; *edo = ed; *fno = (void *)(img + x->AddressOfFunctions); return nm;
 }
 
-static void index_forwards(int mi) {
-    unsigned char *img = mods[mi].img; DWORD sz = mods[mi].size;
-    IMAGE_NT_HEADERS32 *nt = (void *)(img + ((IMAGE_DOS_HEADER *)img)->e_lfanew);
-    IMAGE_DATA_DIRECTORY ed = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
-    IMAGE_EXPORT_DIRECTORY *x = (void *)(img + ed.VirtualAddress);
-    DWORD nf = x->NumberOfFunctions, nn = x->NumberOfNames;
-    if (nf > 0x10000 || nn > 0x10000 || !inb(sz, x->AddressOfFunctions, nf * 4) || !inb(sz, x->AddressOfNames, nn * 4) || !inb(sz, x->AddressOfNameOrdinals, nn * 2)) return;
-    const DWORD *fn = (void *)(img + x->AddressOfFunctions), *names = (void *)(img + x->AddressOfNames); const WORD *ords = (void *)(img + x->AddressOfNameOrdinals);
-    for (DWORD i = 0; i < nf; i++) {
-        DWORD rva = fn[i];
-        if (!rva || rva < ed.VirtualAddress || rva - ed.VirtualAddress >= ed.Size || !inb(sz, rva, 2)) continue;
-        const char *f = (const char *)img + rva, *dot = memchr(f, '.', sz - rva < 128 ? sz - rva : 128), *nm = 0;
-        if (!dot) continue;
-        for (DWORD k = 0; k < nn; k++) if (ords[k] == i && inb(sz, names[k], 1)) { nm = (const char *)img + names[k]; break; }
-        if (!nm) continue;
-        int t = mod_by_name(f, (size_t)(dot - f)); if (t < 0 || t == mi) continue;
-        for (int k = 0; k < nex; k++) if (ex[k].mod == t && ex[k].name && !strcmp(ex[k].name, dot + 1)) { add_exp(ex[k].addr, mi, nm, x->Base + i); break; }  /* alias: same address, forwarding module's name */
+static void index_exports(int mi) {
+    IMAGE_EXPORT_DIRECTORY *x; IMAGE_DATA_DIRECTORY ed; const DWORD *fn; const char **nm = export_names(mi, &x, &ed, &fn);
+    mlo[mi] = mhi[mi] = nex; if (!nm) return;
+    for (DWORD i = 0; i < x->NumberOfFunctions; i++) {
+        DWORD rva = fn[i]; if (!rva) continue;
+        if (rva >= ed.VirtualAddress && rva - ed.VirtualAddress < ed.Size) continue;   /* forwarder, second pass */
+        add_exp(mods[mi].mb + rva, mi, nm[i], x->Base + i);
     }
+    mhi[mi] = nex; free(nm);
+}
+
+/* ponytail: at most 8192 forwarders per module, each scanned against the target module's exports (<= 65536): bounds a hostile DLL at ~5e8 compares */
+static void index_forwards(int mi) {
+    IMAGE_EXPORT_DIRECTORY *x; IMAGE_DATA_DIRECTORY ed; const DWORD *fn; const char **nm = export_names(mi, &x, &ed, &fn); if (!nm) return;
+    int nfwd = 0;
+    for (DWORD i = 0; i < x->NumberOfFunctions && nfwd < 8192; i++) {
+        DWORD rva = fn[i];
+        if (!rva || rva < ed.VirtualAddress || rva - ed.VirtualAddress >= ed.Size || !nm[i]) continue;
+        nfwd++;
+        const char *f = str_at(mods[mi].img, mods[mi].size, rva), *dot = f ? strchr(f, '.') : 0;
+        if (!dot) continue;
+        int t = mod_by_name(f, (size_t)(dot - f)); if (t < 0 || t == mi) continue;
+        for (int k = mlo[t]; k < mhi[t]; k++) if (ex[k].name && !strcmp(ex[k].name, dot + 1)) { add_exp(ex[k].addr, mi, nm[i], x->Base + i); break; }  /* alias: same address, forwarding module's name */
+    }
+    free(nm);
 }
 
 static int prio(int mi) {   /* tie-break when a run fits several modules: the API-set front doors first */
@@ -215,7 +239,7 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
     for (int i = 0; i < nmods; i++) index_exports(i);
     for (int i = 0; i < nmods; i++) index_forwards(i);
     qsort(ex, nex, sizeof *ex, cmp_exp);
-    IMAGE_DOS_HEADER *d = (void *)m; IMAGE_NT_HEADERS32 *nt = (void *)(m + d->e_lfanew); IMAGE_SECTION_HEADER *sh = IMAGE_FIRST_SECTION(nt);
+    IMAGE_NT_HEADERS32 *nt = nt_of(m, *size); if (!nt) return m; IMAGE_SECTION_HEADER *sh = IMAGE_FIRST_SECTION(nt);
     int ns = nt->FileHeader.NumberOfSections; DWORD simg0 = *size;
     Run *runs = calloc(4096, sizeof *runs); int nr = 0; if (!runs) return m;
     for (int si = 0; si < ns; si++) {
@@ -249,7 +273,7 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
     if (nsec_off + 40 > PG || simg0 > 0x20000000u) { free(runs); return m; }   /* no room in the header page for one more section */
     unsigned char *n = realloc(m, simg0 + secsz); if (!n) { free(runs); return m; }
     memset(n + simg0, 0, secsz); m = n;
-    d = (void *)m; nt = (void *)(m + d->e_lfanew); sh = IMAGE_FIRST_SECTION(nt);
+    nt = nt_of(m, simg0); sh = IMAGE_FIRST_SECTION(nt);   /* m was realloc'd */
     DWORD desc = simg0, cur = simg0 + (DWORD)(nr + 1) * 20, minslot = 0xffffffffu, maxslot = 0;
     for (int r = 0; r < nr; r++) {
         DWORD oft = cur; cur += (DWORD)(runs[r].cnt + 1) * 4;
@@ -293,7 +317,7 @@ static int repair_stolen(unsigned char *m, DWORD size, DWORD oep) {
 static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nrun, int *nstolen) {
     unsigned char *m = calloc(simg, 1); if (!m) return 0;
     for (DWORD p = 0; p < simg; p += PG) rd(base + p, m + p, PG); /* unreadable page stays zero */
-    IMAGE_DOS_HEADER *d = (void *)m; IMAGE_NT_HEADERS32 *nt = (void *)(m + d->e_lfanew);
+    IMAGE_NT_HEADERS32 *nt = nt_of(m, simg); if (!nt) { free(m); return 0; }
     nt->OptionalHeader.AddressOfEntryPoint = oep_rva;
     *nstolen = repair_stolen(m, simg, oep_rva);
     nt->OptionalHeader.FileAlignment = nt->OptionalHeader.SectionAlignment;
