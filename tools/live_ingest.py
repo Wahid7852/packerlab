@@ -9,7 +9,7 @@ import pefile
 
 def pick(dumps, base):
     """the dump of the main module: largest .exe in the pe-sieve output. ponytail: pe-sieve names by load address, so no name match is possible"""
-    exes = [d for d in dumps if d.lower().endswith(".exe")]
+    exes = [d.replace("\\", "/") for d in dumps if d.lower().endswith(".exe")]  # raw.json is written on Windows
     return max(exes, key=lambda d: os.path.getsize(os.path.join(base, d))) if exes else None
 
 def rows_from(live_dir):
