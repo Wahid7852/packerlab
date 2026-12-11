@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OEP-aware dumper check under wine (dynamic-wine, smoke only). Run: .venv/bin/python tools/test_oepdump.py
 Packs every corpus program with L1..L4, dumps with build/oepdump.exe, scores against the original.
-Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on L1 to L3, L4 too). L4 stolen bytes are reported, not asserted (known limit)."""
+Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on L1 to L3, L4 too). L4 stolen bytes are put back from the trampoline."""
 import glob, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
             try: j = json.loads(r.stdout.strip().splitlines()[-1])
             except Exception: j = {"found": 0}
             s = score(src, out) if j["found"] and os.path.exists(out) else {}
-            ok = bool(s) and s["oep_ok"] and s["imports"] >= 1.0 and (layer == "L4" or (s["text_match"] == 1.0 and s["oep_bytes_ok"]))
+            ok = bool(s) and s["oep_ok"] and s["imports"] >= 1.0 and s["text_match"] == 1.0 and s["oep_bytes_ok"]
             print(f"{'ok ' if ok else 'BAD'} {layer} {n:10} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}")
             if not ok: bad.append((layer, n))
 assert not bad, bad
