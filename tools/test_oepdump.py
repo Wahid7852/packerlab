@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OEP-aware dumper check under wine (dynamic-wine, smoke only). Run: .venv/bin/python tools/test_oepdump.py
-Packs every corpus program with L1..L4, dumps with build/oepdump.exe, scores against the original.
-Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on L1 to L3, L4 too). L4 stolen bytes are put back from the trampoline."""
+Packs every corpus program with L1..L5, dumps with build/oepdump.exe, scores against the original.
+Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on every layer). L4 stolen bytes are put back from the trampoline."""
 import glob, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
@@ -9,7 +9,7 @@ from steal import steal_len
 from test_l1 import ENV, PACKER, ROOT
 
 DUMPER = os.path.join(ROOT, "build/oepdump.exe")
-LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]))
+LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]))
 bad = []
 with tempfile.TemporaryDirectory(prefix="od-") as t:
     for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))):
@@ -28,4 +28,4 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
             print(f"{'ok ' if ok else 'BAD'} {layer} {n:10} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}")
             if not ok: bad.append((layer, n))
 assert not bad, bad
-print("ok oepdump: OEP found exactly on every L1-L4 sample under wine")
+print("ok oepdump: OEP found exactly on every L1-L5 sample under wine")
