@@ -20,6 +20,15 @@ Date 2026-12-11. Scope: `src/packer.c`, `src/stub_x86.c`, `src/Makefile`, `tools
 - **L4 second layer is a byte-add with a key derived from the first.** Weak on purpose, it exists to give a dumper two states to stop in, not to resist analysis.
 - **`<out>.tmp` is a predictable name** in the packer. Single-user local tool, so a symlink attack needs an attacker who already controls the output directory.
 
+## L5 (process hollowing), reviewed 2026-12-12
+
+- **Payload PE headers parsed with no bounds checks at runtime** (`stub_hollow`). `pe`, `ibase`, `sizeimg`, section RVAs etc. are read directly from the decrypted embedded blob with no validation like `packer.c`'s own `rva2off`. Safe only because the payload is always our own corpus, packed from a file `packer.c` already validated once at pack time (same bytes). A malformed payload here is a packer bug, not attacker input; this stub must never be pointed at an untrusted file.
+- **A failed hollow between `CreateProcessA` succeeding and `ResumeThread` leaks a permanently suspended child.** Every `DIE()` path after the process is created skips cleanup; nothing calls `TerminateProcess`. Not exercised in six runs across wine and real Windows, worth a `TerminateProcess` call on those paths if this ever gets exercised at scale.
+- **`NtUnmapViewOfSection(child, NULL)` was tried first and failed under wine** (`STATUS_NOT_MAPPED_VIEW`). Fixed by reading the child's own `PebBaseAddress` via `NtQueryInformationProcess`, then its `ImageBaseAddress` via `ReadProcessMemory`, and unmapping that. Confirmed working on both wine and real Windows.
+- **Manual IAT fixup resolves addresses in the parent and writes them into the child.** Correct only because `kernel32`/`ucrtbase`/apiset DLLs are KnownDLLs, mapped at the same base in every process of a boot session; a non-KnownDLL import in a future corpus program would need the DLL loaded inside the child instead. Our mingw corpus only imports KnownDLLs.
+- **`ExitProcess` is not a `kernelbase` export under wine**, only `kernel32`'s. `stub_hollow` resolves it from `kernel32` specifically rather than reusing the kernelbase-preferred lookup used for everything else; found via a wine crash (hit the `ud2` fallback because the unresolved pointer was null), fixed before this ever reached real Windows.
+- **The loader spawns a second, visible OS process** (a suspended copy of itself) for every run. That's not a bug, it is the artifact this layer exists to produce for stage 7's detection work; `live_run.py`'s `find_child` + `taskkill` clean it up after scanning, a manual run of the exe will leave the resumed child running to completion on its own like any other process.
+
 ## Not a risk here, by construction
 
 - The harness never executes samples on the host except our own corpus under Wine. unipacker emulates with Unicorn. Real malware stays in the no-network sandbox only, never this host (see the hard rules in the project README).
