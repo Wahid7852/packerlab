@@ -14,6 +14,7 @@ packerlab builds its own packers, in layers of increasing evasion, over benign p
 
 - **Packs** benign Windows PE binaries with hand-written loader/evasion techniques (`src/`), toggled independently so each one can be ablated.
 - **Runs** existing unpackers (`upx -d`, `unipacker`, more planned) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
+- **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 30 of 30 L1 to L5 samples.
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
 - **Shows** the results in a static dashboard (`web/`) with a procedural 3D model of the PE peeling apart per packer layer.
 
