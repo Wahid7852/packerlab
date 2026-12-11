@@ -3,6 +3,7 @@
 
 text_match: share of the original .text bytes found at the same RVA in the dump (code similarity, not hash equality)
 oep_ok: dump entry point equals the original OEP
+oep_bytes_ok: the 16 bytes at the original OEP match the original (false when an L4 packer stole them and the dump kept the jmp)
 imports: share of the original imported function names still present in the dump's import table
 """
 import json, sys
@@ -30,11 +31,13 @@ def score(orig_path, dump_path):
         dt = b""
     n = len(ot) or 1
     same = sum(a == b for a, b in zip(ot, dt))
+    eo = o.OPTIONAL_HEADER.AddressOfEntryPoint - rva
+    oep_bytes = 0 <= eo < len(ot) and dt[eo:eo + 16] == ot[eo:eo + 16]
     oi, di = _imports(o), _imports(d)
     return {
         "text_match": round(same / n, 4),
         "oep_ok": d.OPTIONAL_HEADER.AddressOfEntryPoint == o.OPTIONAL_HEADER.AddressOfEntryPoint,
-        "dump_oep_rva": d.OPTIONAL_HEADER.AddressOfEntryPoint, "orig_oep_rva": o.OPTIONAL_HEADER.AddressOfEntryPoint,
+        "oep_bytes_ok": oep_bytes, "dump_oep_rva": d.OPTIONAL_HEADER.AddressOfEntryPoint, "orig_oep_rva": o.OPTIONAL_HEADER.AddressOfEntryPoint,
         "imports": round(len(oi & di) / (len(oi) or 1), 4), "imports_orig": len(oi), "imports_dump": len(di),
     }
 

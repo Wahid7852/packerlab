@@ -13,6 +13,7 @@ cases = [
     ({"dump": "d", "score": good}, "recovered"),
     ({"dump": "d", "score": dict(good, text_match=0.01)}, "dumped-too-early"),
     ({"dump": "d", "score": dict(good, oep_ok=False)}, "oep-unrecovered"),
+    ({"dump": "d", "score": dict(good, oep_bytes_ok=False)}, "oep-bytes-stolen"),
     ({"dump": "d", "score": dict(good, imports=0.3)}, "imports-unrecovered"),
     ({"dump": "d", "score": good, "stages": [0, 1], "exit_abnormal": True}, "anti-analysis-tripped"),
     ({"dump": "d", "score": good, "stages": [0], "exit_abnormal": True}, "sample-crashed"),

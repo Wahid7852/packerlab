@@ -13,7 +13,7 @@ from steal import steal_len
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 KEY = "5a3c91e7"
 LABELS = ["recovered", "tool-crashed", "no-dump", "sample-crashed", "early-exit", "anti-analysis-tripped",
-          "dumped-too-early", "oep-unrecovered", "imports-unrecovered"]
+          "dumped-too-early", "oep-unrecovered", "oep-bytes-stolen", "imports-unrecovered"]
 
 
 def verdict(f):
@@ -32,6 +32,8 @@ def verdict(f):
         return "dumped-too-early"
     if not s["oep_ok"]:
         return "oep-unrecovered"
+    if not s.get("oep_bytes_ok", True):  # right entry, but the first bytes there are the packer's jmp, not the program's code
+        return "oep-bytes-stolen"
     if s["imports"] < 0.9:
         return "imports-unrecovered"
     return "recovered"

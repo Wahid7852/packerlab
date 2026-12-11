@@ -13,7 +13,7 @@ const TOOL_META = {
 };
 const PLANNED = [['L2', 'anti-debug'], ['L3', 'api hashing'], ['L4', 'stolen oep'], ['L5', 'hollowing']];
 // where on the S0..S4 line a verdict puts the dump. schematic order of events, not measured time.
-const STAGE_POS = { 'dumped-too-early': 0.06, 'oep-unrecovered': 0.67, 'imports-unrecovered': 0.9, recovered: 0.95, 'tool-crashed': 0.06 };
+const STAGE_POS = { 'dumped-too-early': 0.06, 'oep-unrecovered': 0.67, 'oep-bytes-stolen': 0.8, 'imports-unrecovered': 0.9, recovered: 0.95, 'tool-crashed': 0.06 };
 const SLABS = [
   { name: '.text', t: 0.42, kind: 'text', note: 'xor in place' },
   { name: '.data', t: 0.14 }, { name: '.rdata', t: 0.14, note: 'tls callbacks field repointed' },
