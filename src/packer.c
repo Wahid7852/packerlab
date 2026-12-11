@@ -1,6 +1,10 @@
 /* packerlab L1 packer: XOR the .text of a 32-bit PE, add a stub section, hook entry and TLS callbacks.
- * Benign research tool. Usage: packer [-b] [-a] [-i] <in.exe> <out.exe> [hexkey32]
+ * Benign research tool. Usage: packer [-b] [-a] [-i] [-m] [-s N] <in.exe> <out.exe> [hexkey32]
  *   -b: stub writes stage beacons to packerlab.bcn   -a: L2 anti-debug check   -i: L3 API hashing (kernel32 only, see below)
+ *   -m: L4 second decrypt layer (outer byte-add pass with a key derived from the key, undone before the XOR pass)
+ *   -s N: L4 stolen OEP bytes: the first N bytes at the entry point (instruction boundary, no relative operands, the
+ *         caller's job, see tools/steal.py) move into .pk followed by a jmp back to entry+N, and entry becomes
+ *         jmp .pk + int3 pad. Needs no stub code: entry -> jmp .pk -> stolen bytes -> jmp entry+N.
  * Limits (documented, deliberate): x86 only, no ASLR (DYNAMICBASE cleared, preferred base must be free),
  * .text becomes writable instead of calling VirtualProtect. If the loader ever rebases the image, relocations hit the
  * encrypted .text and the stub's absolute VAs are not in the reloc table, so the output crashes (not detected here).
@@ -48,11 +52,19 @@ static int rva2off(uint32_t rva, size_t need, size_t *off) {
 }
 
 int main(int argc, char **argv) {
-    uint32_t beacon = 0;
-    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i"))) {
-        beacon |= argv[1][1] == 'b' ? 1 : argv[1][1] == 'a' ? 2 : 4; argc--; argv++; /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing */
+    uint32_t beacon = 0, steal_n = 0;
+    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i") || !strcmp(argv[1], "-m") || !strcmp(argv[1], "-s"))) {
+        /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing, bit3 L4 second layer, bit4 L4 stolen bytes */
+        char c = argv[1][1];
+        if (c == 's') {
+            char *e; if (argc < 3) die("-s needs a byte count");
+            unsigned long v = strtoul(argv[2], &e, 10);
+            if (!*argv[2] || *e || v < 5 || v > 32) die("-s: byte count must be 5 to 32");
+            steal_n = (uint32_t)v; argc--; argv++;
+        }
+        beacon |= c == 'b' ? 1 : c == 'a' ? 2 : c == 'i' ? 4 : c == 'm' ? 8 : 16; argc--; argv++;
     }
-    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] in.exe out.exe [hexkey32]\n"); return 2; }
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] [-m] [-s N] in.exe out.exe [hexkey32]\n"); return 2; }
     uint32_t key;
     if (argc == 4) {
         char *end; errno = 0; unsigned long long k = strtoull(argv[3], &end, 16);
@@ -175,15 +187,34 @@ int main(int argc, char **argv) {
     uint32_t tls_arr_off = (STUB_END + 3u) & ~3u;
     uint32_t ih_arr_off = tls_rva ? tls_arr_off + (ncb + 2) * 4 : tls_arr_off; /* already 4-aligned */
     uint32_t content = (beacon & 4) ? ih_arr_off + (1 + ih_n * 2) * 4 : ih_arr_off;
+    uint32_t steal_off = (content + 3u) & ~3u;
+    if (beacon & 16) content = steal_off + steal_n + 5;
     uint32_t pk_raw = align_up((uint32_t)len, filealign), pk_rawsize = align_up(content, filealign);
     size_t newlen = (size_t)pk_raw + pk_rawsize;
     if (newlen > flen + 0x10000 || newlen > MAXFILE) die("output too large");
     memset(buf + len, 0, newlen - len); len = newlen;
 
+    /* L4 stolen bytes: runs before encryption so the patched entry is encrypted with the rest of .text */
+    uint8_t stolen[32] = {0};
+    if (beacon & 16) {
+        uint32_t eo = entry - t->rva;
+        if (eo > enc || enc - eo < steal_n) die("-s: stolen range leaves .text");
+        for (uint32_t c = 0; c < ncb; c++) if (cbs[c] >= base + entry && cbs[c] - base - entry < steal_n) die("-s: a TLS callback starts inside the stolen range");
+        memcpy(stolen, buf + t->raw + eo, steal_n);
+        memcpy(buf + pk_raw + steal_off, stolen, steal_n);
+        buf[pk_raw + steal_off + steal_n] = 0xE9; w32(pk_raw + steal_off + steal_n + 1, (entry + steal_n) - (pk_rva + steal_off + steal_n + 5));
+        buf[t->raw + eo] = 0xE9; w32(t->raw + eo + 1, (pk_rva + steal_off) - (entry + 5));
+        memset(buf + t->raw + eo + 5, 0xCC, steal_n - 5);
+    }
+
     /* byte i is xored with key byte (i mod 4); the stub does xor dl, then ror edx,8 which yields the same sequence */
     for (uint32_t i = 0; i < enc; i++) buf[t->raw + i] ^= (uint8_t)(key >> (8 * (i & 3)));
 
+    uint32_t key2 = ((key >> 13) | (key << 19)) ^ 0x6d2b79f5u;
+    if (beacon & 8) for (uint32_t i = 0; i < enc; i++) buf[t->raw + i] = (uint8_t)(buf[t->raw + i] + (uint8_t)(key2 >> (8 * (i & 3))));
+
     memcpy(buf + pk_raw, STUB_BLOB, STUB_END);
+    w32(pk_raw + 44, key2);
     w32(pk_raw + 4, base + t->rva); w32(pk_raw + 8, enc); w32(pk_raw + 12, key); w32(pk_raw + 16, base + entry); w32(pk_raw + 20, beacon);
     if (beacon & 4) {
         w32(pk_raw + 40, base + pk_rva + ih_arr_off);
@@ -215,9 +246,12 @@ int main(int argc, char **argv) {
     FILE *o = fopen(tmp, "wb"); if (!o) die("open output");
     if (fwrite(buf, 1, len, o) != len || fclose(o)) { remove(tmp); die("write output"); }
     if (rename(tmp, argv[2])) { remove(tmp); die("rename output"); }
+    char shex[65] = ""; for (uint32_t i = 0; i < steal_n; i++) sprintf(shex + 2 * i, "%02x", stolen[i]);
     printf("{\"key\":\"%08x\",\"text_rva\":%u,\"text_len\":%u,\"oep_rva\":%u,\"stub_entry_rva\":%u,\"stub_tls_cb_rva\":%u,"
-           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s,\"apihash\":%s}\n",
+           "\"pk_rva\":%u,\"tls_hooked\":%s,\"tls_callbacks\":%u,\"beacon\":%s,\"antidebug\":%s,\"apihash\":%s,"
+           "\"multilayer\":%s,\"key2\":\"%08x\",\"stolen_n\":%u,\"stolen_hex\":\"%s\"}\n",
            key, t->rva, enc, entry, pk_rva + STUB_ENTRY, pk_rva + STUB_TLS_CB, pk_rva, tls_rva ? "true" : "false", ncb,
-           beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false", beacon & 4 ? "true" : "false");
+           beacon & 1 ? "true" : "false", beacon & 2 ? "true" : "false", beacon & 4 ? "true" : "false",
+           beacon & 8 ? "true" : "false", beacon & 8 ? key2 : 0u, steal_n, shex);
     return 0;
 }

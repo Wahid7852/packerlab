@@ -2,7 +2,7 @@
  * Layout of the flat blob: params (48 bytes), stub_tls_cb, stub_entry, C helpers, stub_end.
  * No imports: with the beacon flag set it finds kernelbase/kernel32 by walking the PEB and appends
  * 8-byte {stage, tsc_lo} records to packerlab.bcn in the cwd. Stages: 0 entered, 1 anti-debug checked (L2 only),
- * 2 imports resolved (L3 only), 3 decrypted, 4 tail jump.
+ * 2 imports resolved (L3 only), 3 decrypted (both layers done), 4 tail jump.
  * Forwarded exports are not followed (kernelbase exports are real functions; kernel32 is the fallback).
  * L3 (flags bit 2): the packer deletes KERNEL32.dll's import descriptor and stores a {hash, IAT-slot VA} table
  * at iat_va instead (format: u32 count, then count pairs). This stub resolves kernel32 once by hash and, for
@@ -11,14 +11,14 @@
  * Known limit: params.done is set before decrypting, so a thread attaching mid-decrypt would run encrypted code.
  * Setting it after would double-decrypt, a lock is the real fix. Process attach is single threaded. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
-struct params { u32 done, text_va, text_len, key, oep_va, flags, cf, wf, ch, resv, iat_va; }; /* resv holds ExitProcess */
+struct params { u32 done, text_va, text_len, key, oep_va, flags, cf, wf, ch, resv, iat_va, key2; }; /* resv holds ExitProcess */
 
 __asm__(
     ".intel_syntax noprefix\n"
     ".text\n"
     ".global stub_params\n"
     "stub_params:\n"
-    "  .fill 11,4,0\n"
+    "  .fill 12,4,0\n"
     ".global stub_tls_cb\n"
     "stub_tls_cb:\n"                       /* stdcall (hinst, reason, reserved) */
     "  pushad\n"
@@ -138,6 +138,10 @@ __attribute__((used)) static void stub_unpack(struct params *p) {
     }
     if (p->flags & 4) { stub_fix_iat(p); stub_mark(p, 2); }
     u8 *t = (u8 *)p->text_va; u32 key = p->key;
+    if (p->flags & 8) { /* L4 outer layer: byte-add pass, undone first */
+        u32 k2 = p->key2;
+        for (u32 i = 0; i < p->text_len; i++) { t[i] -= (u8)k2; k2 = (k2 >> 8) | (k2 << 24); }
+    }
     for (u32 i = 0; i < p->text_len; i++) { t[i] ^= (u8)key; key = (key >> 8) | (key << 24); }
     stub_mark(p, 3);
 }
