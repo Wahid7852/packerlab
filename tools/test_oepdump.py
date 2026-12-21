@@ -6,7 +6,7 @@ import glob, json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
 from steal import steal_len
-from test_l1 import ENV, PACKER, ROOT
+from test_l1 import ENV, PACKER, ROOT, wine
 
 DUMPER = os.path.join(ROOT, "build/oepdump.exe")
 LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]))
@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
                 except ValueError: continue
             exe, out = os.path.join(t, f"{layer}_{n}"), os.path.join(t, f"d_{layer}_{n}")
             subprocess.run([PACKER, "-b"] + fl + [src, exe, "5a3c91e7"], check=True, capture_output=True)
-            r = subprocess.run(["wine", DUMPER, exe, out], capture_output=True, text=True, timeout=90, cwd=tempfile.mkdtemp(dir=t), env=ENV)
+            r = wine([DUMPER, exe, out], tempfile.mkdtemp(dir=t))
             try: j = json.loads(r.stdout.strip().splitlines()[-1])
             except Exception: j = {"found": 0}
             s = score(src, out) if j["found"] and os.path.exists(out) else {}

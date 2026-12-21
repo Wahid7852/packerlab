@@ -5,7 +5,7 @@ import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import verdict
 from live_run import beacon
-from test_l1 import ENV, ROOT, PACKER
+from test_l1 import ENV, ROOT, PACKER, wine
 
 with tempfile.TemporaryDirectory() as t:
     dbg = os.path.join(t, "dbgrun.exe")
@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as t:
         exe = os.path.join(t, "p" + "".join(flags).replace("-", "") + ".exe")
         if not os.path.exists(exe): subprocess.run([PACKER] + flags + [src, exe, "5a3c91e7"], check=True, capture_output=True)
         cwd = tempfile.mkdtemp(dir=t)
-        r = subprocess.run(["wine"] + ([dbg] if debugged else []) + [exe], cwd=cwd, env=ENV, capture_output=True, text=True, timeout=90)
+        r = wine(([dbg] if debugged else []) + [exe], cwd)
         return beacon(cwd), r.returncode, r.stdout
     s, rc, out = run(["-b"], False);       assert s == [0, 3, 4] and rc == 0 and "packerlab hello" in out, (s, rc, out)
     s, rc, out = run(["-b", "-a"], False); assert s == [0, 1, 3, 4] and rc == 0 and "packerlab hello" in out, (s, rc, out)

@@ -19,8 +19,17 @@ def pack(src, dst, key="5a3c91e7"):
     return r
 
 
+def wine(args, cwd, timeout=300):
+    """output goes to a file, not a pipe: wine's background services inherit a pipe and hold it open long after the program exits"""
+    with tempfile.TemporaryFile() as f:
+        r = subprocess.run(["wine", *args], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, timeout=timeout, cwd=cwd, env=ENV)
+        f.seek(0)
+        r.stdout = f.read().decode(errors="replace").replace("\r\n", "\n")
+    return r
+
+
 def run_wine(exe, cwd):
-    r = subprocess.run(["wine", exe], capture_output=True, text=True, timeout=300, cwd=cwd, env=ENV)
+    r = wine([exe], cwd)
     out = r.stdout
     side = os.path.join(cwd, "out.txt")
     if os.path.exists(side):  # gui.exe writes its result here
