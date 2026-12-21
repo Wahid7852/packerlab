@@ -4,7 +4,7 @@
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![platform: x86 PE](https://img.shields.io/badge/platform-x86%20PE-lightgrey.svg)](#)
-[![status: L1-L3 shipped](https://img.shields.io/badge/status-L1--L5%20shipped-green.svg)](#status)
+[![status: L1-L5 shipped](https://img.shields.io/badge/status-L1--L5%20shipped-green.svg)](#status)
 
 When an unpacker fails on a packed sample, you usually get one bit: *it failed*. That one bit hides four very different problems (the tool is weak, the sample crashed, anti-analysis fired, or the sample exited early), and each needs a different fix. Published unpacker evaluations mostly report success rates, not the reason behind each miss.
 
@@ -50,7 +50,7 @@ Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.
 - **Runs** existing unpackers (`upx -d`, `unipacker`, more planned) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
 - **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 30 of 30 L1 to L5 samples.
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
-- **Shows** the results in a static dashboard (`web/`) with a procedural 3D model of the PE peeling apart per packer layer.
+- **Shows** the results as a scoreboard (`web/`): tools by layer, click a cell to see how far each dump got.
 
 ## Results
 
@@ -67,15 +67,9 @@ oepdump (live)                 0x1460        1.00         ok      1.00
 
 pe-sieve recovers the code but leaves the entry point on the packer stub. oepdump stops at the tail jump, so the entry point is the real one, and it rebuilds the hidden imports from the live import table by address.
 
-The whole matrix (rows are programs grouped by packer layer, columns are tools, a red cell is a failure with its cause label):
+The scoreboard, programs recovered per tool and layer. Picking a cell shows what came back for each program:
 
 ![results matrix, L1 to L5 by tool](docs/img/dashboard-matrix.png)
-
-The dashboard on top of it, reading `results/matrix.json`:
-
-![dashboard hero](docs/img/dashboard-hero.png)
-
-![a PE as stacked section slabs, the packer stub peeled off](docs/img/dashboard-plate.png)
 
 Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve and oepdump columns above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Landing page: https://packerlab.vercel.app (`tools/build_site.sh` builds it and the dashboard into `dist/`).
 
