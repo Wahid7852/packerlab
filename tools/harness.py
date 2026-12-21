@@ -149,7 +149,12 @@ def main():
                     tm = f["score"]["text_match"] if f["score"] else None
                     print(f"{layer} {name:12} {tool:10} {v:20} {tm} {f.get('note', '')[:50]}", flush=True)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    json.dump({"schema": 1, "labels": LABELS, "layers": {l: {"kind": LAYER_KIND[l]} for l in a.layers.split(",")}, "rows": rows}, open(a.out, "w"), indent=1, sort_keys=True)
+    layers = {l: {"kind": LAYER_KIND[l]} for l in a.layers.split(",")}
+    if os.path.exists(a.out):  # live rows come from a Windows box through live_ingest.py, this script cannot remake them
+        old = json.load(open(a.out))
+        rows += [r for r in old["rows"] if r["mode"] == "live"]
+        layers = {**old["layers"], **layers}
+    json.dump({"schema": 1, "labels": LABELS, "layers": layers, "rows": rows}, open(a.out, "w"), indent=1, sort_keys=True)
     open(a.out, "a").write("\n")
 
 
