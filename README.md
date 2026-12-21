@@ -4,11 +4,45 @@
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![platform: x86 PE](https://img.shields.io/badge/platform-x86%20PE-lightgrey.svg)](#)
-[![status: L1-L3 shipped](https://img.shields.io/badge/status-L1--L3%20shipped-green.svg)](#status)
+[![status: L1-L3 shipped](https://img.shields.io/badge/status-L1--L5%20shipped-green.svg)](#status)
 
-When an unpacker fails on a packed sample, you usually get one bit: *it failed*. That one bit hides four very different problems (the tool is weak, the sample crashed, anti-analysis fired, or the sample exited early), and each needs a different fix. Public unpacker benchmarks report success rates; none of them report *why* a run failed.
+When an unpacker fails on a packed sample, you usually get one bit: *it failed*. That one bit hides four very different problems (the tool is weak, the sample crashed, anti-analysis fired, or the sample exited early), and each needs a different fix. Published unpacker evaluations mostly report success rates, not the reason behind each miss.
 
 packerlab builds its own packers, in layers of increasing evasion, over benign programs it also builds from source. Because the packer is ours, the ground truth (original bytes, OEP, import table, section hashes) is known exactly. Every packed sample also writes stage beacons as it runs, so a harness can compare the stage a sample reached against the stage an unpacker dumped at, and emit a **cause label** instead of a pass/fail bit.
+
+## Use it
+
+```bash
+git clone https://github.com/Wahid7852/packerlab && cd packerlab
+python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
+./packerlab doctor --fix     # checks the machine, builds the packer and the test programs
+./packerlab                  # guided menu
+```
+
+| Command | What you get |
+|---|---|
+| `learn` | watch a program get packed layer by layer, guess what happens |
+| `exam -- TOOL {in} {out}` | a report card for any command-line unpacker, L1 to L4 |
+| `why L4 hello -- TOOL {in} {out}` | reruns with one technique removed and names the culprit |
+| `make DIR` then `grade DIR` | same test for GUI or Windows-only unpackers |
+
+Real output, `./packerlab why L4 hello` against unipacker with write-then-execute on:
+
+```
+autopsy: hello at L4 (+ second layer, stolen entry bytes)
+
+  L4 as packed                           oep-bytes-stolen
+  packed program still runs (wine)       yes
+  remove the extra technique (L1)        recovered
+  only the second decrypt layer          recovered
+  only the stolen entry bytes            oep-bytes-stolen
+
+verdict: oep-bytes-stolen
+blame:   the stolen entry bytes
+fix:     entry point is right, the first instructions were moved. follow the jmp and put them back.
+```
+
+Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.11. `wine` and `upx` are optional. `exam` and `why` results are only as real as the tool you plug in: an emulator on Linux is not a live Windows run.
 
 ## What it does
 
@@ -47,13 +81,13 @@ Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only 
 
 ## Packer layers
 
-| Layer | Technique | Status |
-|---|---|---|
-| L1 | XOR/RC4 `.text`, stub decrypts and jumps to the original entry point | shipped |
-| L2 | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits) | shipped |
-| L3 | L1 + API hashing (the hidden import's name is hashed at pack time and scrubbed from the file; the stub resolves it by hash and patches the IAT at runtime) | shipped |
-| L4 | multi-layer decrypt, stolen OEP bytes | planned |
-| L5 | process hollowing / manual-map loader | planned |
+| Layer | Technique |
+|---|---|
+| L1 | XOR `.text`, stub decrypts and jumps to the original entry point |
+| L2 | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits) |
+| L3 | L1 + API hashing, `kernel32` import descriptor deleted and resolved by hash |
+| L4 | L1 + second decrypt layer and stolen entry bytes |
+| L5 | process hollowing (live Windows only, not part of `exam`) |
 
 Each layer is an independent toggle on top of L1, so a failure can be re-run with one layer removed. The layer whose removal flips fail to pass is the one actually responsible.
 
@@ -61,32 +95,20 @@ Each layer is an independent toggle on top of L1, so a failure can be re-run wit
 
 Every beacon-enabled sample writes a monotonic marker to a private ring file at fixed points: `S0` stub entered, `S1` anti-debug check passed (L2), `S2` imports resolved (L3), `S3` `.text` decrypted, `S4` tail jump to the real entry point. The harness reads this after each run and compares it against what the unpacker actually dumped, which is what turns "it failed" into a specific, attributable cause.
 
-## Quickstart
+## Detection
 
-Requires: `i686-w64-mingw32-gcc` (mingw-w64), Python 3.11, `wine`, `upx`, all for building and smoke-testing on Linux. A real Windows run needs the Windows box separately.
+`results/detection/` has YARA rules for the stub and for a writable and executable entry section, plus an experimental Sigma rule for the L5 self-spawn. The YARA rules match every packed sample and 24 of 24 live pe-sieve dumps, with no hits on 735 unrelated 32-bit binaries (`tools/test_yara.py`). The Sigma rule has not been run against live Sysmon logs.
+
+## Limits
+
+- x86 only.
+- These packers are much simpler than commercial protectors. Results describe the techniques here and nothing else.
+- `oepdump` was written against these layers, so 30 of 30 shows it handles them, not that it generalises.
+
+## Tests
 
 ```bash
-# python deps
-python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
-
-# build the benign corpus (PE binaries, from our own C source)
-bash corpus/build.sh
-
-# build the packer + stub
-make -C src
-
-# pack a program
-build/packer corpus/build/hello.exe /tmp/hello.packed.exe 5a3c91e7
-
-# run the test suite
-.venv/bin/python tools/test_groundtruth.py
-.venv/bin/python tools/test_harness.py
-.venv/bin/python tools/test_l1.py   # needs wine
-.venv/bin/python tools/test_l2.py   # needs wine
-.venv/bin/python tools/test_l3.py   # needs wine
-
-# run the benchmark harness and refresh results/matrix.json
-.venv/bin/python tools/harness.py
+for t in tools/test_{groundtruth,harness,l1,l2,l3,l4,l5,cli,yara}.py; do .venv/bin/python "$t" || break; done
 ```
 
 ## Layout
@@ -94,8 +116,9 @@ build/packer corpus/build/hello.exe /tmp/hello.packed.exe 5a3c91e7
 ```
 src/          packer CLI + stub (C, freestanding, x86)
 corpus/       benign test programs, built from src/ with the toolchain above
+packerlab     the CLI
 tools/        harness, ground truth extractor, scorer, live-run driver, tests
-results/      ground truth JSON + results/matrix.json
+results/      matrix.json and detection rules
 web/          static dashboard (no backend) reading results/matrix.json
 docs/         plan and security review notes
 ```
