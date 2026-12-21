@@ -102,6 +102,7 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
 ## Limits
 
 - x86 only.
+- pe-sieve is a detector and dumper, not an entry point finder. It recovers the code; its `oep-unrecovered` rows are outside what it sets out to do.
 - These packers are much simpler than commercial protectors. Results describe the techniques here and nothing else.
 - `oepdump` was written against these layers, so 30 of 30 shows it handles them, not that it generalises.
 

@@ -69,7 +69,7 @@
       <p>L3 hello.exe on real windows. the packer hashes its imports and deletes the table. the original entry point is 0x1460.</p>
       <pre class="term" aria-label="scored output"><!--BASE--></pre>
       <p>pe-sieve gets the code and leaves the entry point on the packer stub, so a disassembler opens in the wrong place. oepdump lands on the real entry point and names the hidden imports by address.</p>
-      <p class="claim">on real windows oepdump recovered all thirty samples, L1 to L5. pe-sieve recovered the six hollowed ones and none of the rest.</p>
+      <p class="claim">on real windows oepdump recovered all thirty samples, L1 to L5. pe-sieve, which does not try to find the entry point, fully recovered only the six hollowed ones.</p>
     </div>
   </section>
 

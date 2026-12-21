@@ -43,6 +43,12 @@ function summarize(rows) {
   const subject = state.tools.find((t) => !CONTROLS.has(t));
   const sr = rows.filter((r) => r.tool === subject && ours(r));
   if (!subject || !sr.length) return { h: 'no unpacker has run yet.', l: 'only the controls are in the matrix. run tools/harness.py with an unpacker.' };
+  const live = (t) => rows.filter((r) => r.tool === t && r.mode === 'live');
+  const own = live('oepdump'), ps = live('pe-sieve'), won = (x) => x.filter((r) => r.verdict === 'recovered').length;
+  if (own.length && ps.length) {
+    return { h: `pe-sieve recovered ${won(ps)} of ${ps.length}. oepdump recovered ${won(own)} of ${own.length}.`,
+      l: 'live runs on real windows, against our own packers. every miss has a cause label, click a cell to read it. oepdump was built against these layers, so this is not a claim about commercial packers. pe-sieve does not try to find the entry point, and that is what most of its misses are.' };
+  }
   const n = sr.length, rec = sr.filter((r) => r.verdict === 'recovered').length, layer = sr[0].layer;
   const nullRows = rows.filter((r) => r.tool === 'null');
   const fix = state.tools.find((t) => t !== subject && !CONTROLS.has(t) && t.startsWith(subject) && rows.filter((r) => r.tool === t && ours(r)).every((r) => r.verdict === 'recovered'));
