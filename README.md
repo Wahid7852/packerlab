@@ -47,8 +47,8 @@ Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.
 ## What it does
 
 - **Packs** benign Windows PE binaries with hand-written loader/evasion techniques (`src/`), toggled independently so each one can be ablated.
-- **Runs** existing unpackers (`upx -d`, `unipacker`, more planned) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
-- **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 30 of 30 L1 to L5 samples.
+- **Runs** existing unpackers (`upx -d`, `unipacker`, `pe-sieve`, `mal_unpack`) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
+- **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 36 of 36 samples (L1 to L5 and UPX).
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
 - **Shows** the results as a scoreboard (`web/`): tools by layer, click a cell to see how far each dump got.
 
@@ -96,9 +96,9 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
 ## Limits
 
 - x86 only.
-- pe-sieve is a detector and dumper, not an entry point finder. It recovers the code; its `oep-unrecovered` rows are outside what it sets out to do.
+- pe-sieve (and mal_unpack, built on it) is a detector and dumper, not an entry point finder. It recovers the code; its `oep-unrecovered` rows are outside what it sets out to do.
 - These packers are much simpler than commercial protectors. Results describe the techniques here and nothing else.
-- `oepdump` was written against these layers, so 30 of 30 shows it handles them, not that it generalises.
+- `oepdump` was developed against these samples. On UPX, a packer we did not write, it first scored 0 of 6: UPX calls TLS callbacks itself and keeps the import table in an executable section. Both are fixed in general terms, so UPX is no longer an unseen test. No other third-party packer has been tried.
 
 ## Tests
 

@@ -2,7 +2,7 @@
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const TOOLS = [
-  ['oepdump', 'oepdump', 'ours'], ['pe-sieve', 'pe-sieve', 'detector and dumper'],
+  ['oepdump', 'oepdump', 'ours'], ['pe-sieve', 'pe-sieve', 'detector and dumper'], ['mal_unpack', 'mal_unpack', 'launches and dumps'],
   ['unipacker+wx', 'unipacker, tuned', 'write-then-execute on'], ['unipacker', 'unipacker', 'default settings'], ['upx-d', 'upx -d', 'undoes UPX only'],
 ];
 const CONTROLS = [['oracle', 'oracle', 'given the key and entry point'], ['null', 'nothing', 'packed file handed back']];

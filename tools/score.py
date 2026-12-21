@@ -23,6 +23,9 @@ def _imports(pe):
 
 def score(orig_path, dump_path):
     o, d = pefile.PE(orig_path), pefile.PE(dump_path)
+    # a packer that keeps ASLR leaves the dump loaded elsewhere, so move the original's absolute addresses there before comparing
+    if d.OPTIONAL_HEADER.ImageBase != o.OPTIONAL_HEADER.ImageBase and hasattr(o, "DIRECTORY_ENTRY_BASERELOC"):
+        o.relocate_image(d.OPTIONAL_HEADER.ImageBase)
     rva, ot = _text(o)
     # compare by address, not section name: unpackers keep their own names (UPX0/UPX1) and may move bytes between sections
     try:
