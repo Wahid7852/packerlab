@@ -1,0 +1,31 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: toolchain
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 wine wine32:i386 upx-ucl
+      - name: python
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+      - name: build
+        run: |
+          ./packerlab doctor --fix
+          i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c
+      - name: tests
+        run: |
+          for t in groundtruth harness l1 l2 l3 l4 l5 oepdump cli yara; do
+            echo "::group::$t"; .venv/bin/python tools/test_$t.py; echo "::endgroup::"
+          done
