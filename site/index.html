@@ -96,12 +96,13 @@
   <section class="band">
     <h2>run it</h2>
     <div class="body">
-<pre class="term">git clone https://github.com/Wahid7852/packerlab
-cd packerlab
-corpus/build.sh &amp;&amp; make -C src   # corpus, packer
-python3.11 tools/harness.py         # pack, unpack, score, label
-python3.11 -m http.server 8080      # open /web/</pre>
-      <p>payloads are our own compiled programs. no malware in the repo, the corpus or the results. mit licensed.</p>
+<pre class="term">git clone https://github.com/Wahid7852/packerlab &amp;&amp; cd packerlab
+python3.11 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+./packerlab doctor --fix                      # check and build
+./packerlab                                   # guided menu
+./packerlab exam -- yourtool {in} {out}       # report card
+./packerlab why L4 hello -- yourtool {in} {out}  # who is to blame</pre>
+      <p><code>exam</code> takes any command-line unpacker. for gui or windows tools, <code>make</code> writes the samples and <code>grade</code> scores your dumps. payloads are our own compiled programs. no malware in the repo, the corpus or the results. mit licensed.</p>
     </div>
   </section>
 </main>
