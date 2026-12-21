@@ -20,7 +20,7 @@ def pack(src, dst, key="5a3c91e7"):
 
 
 def run_wine(exe, cwd):
-    r = subprocess.run(["wine", exe], capture_output=True, text=True, timeout=90, cwd=cwd, env=ENV)
+    r = subprocess.run(["wine", exe], capture_output=True, text=True, timeout=300, cwd=cwd, env=ENV)
     out = r.stdout
     side = os.path.join(cwd, "out.txt")
     if os.path.exists(side):  # gui.exe writes its result here

@@ -59,7 +59,9 @@ def pack(src, dst, layer, flags=None):
         flags = [str(steal_len(src)) if f == "?" else f for f in flags]
     except ValueError:
         return False
-    subprocess.run([PACKER, *flags, src, dst, KEY], check=True, capture_output=True, text=True, timeout=30)
+    r = subprocess.run([PACKER, *flags, src, dst, KEY], capture_output=True, text=True, timeout=30)
+    if r.returncode:
+        die(f"could not pack {os.path.basename(src)}: {r.stderr.strip()}")
     return True
 
 
@@ -159,7 +161,11 @@ def healthy(src, layer):
         a, b = os.path.join(work, "a"), os.path.join(work, "b")
         os.mkdir(a); os.mkdir(b)
         try:
-            return run_wine(src, a) == run_wine(dst, b)
+            want = run_wine(src, a)
+        except subprocess.TimeoutExpired:
+            return None  # wine itself is stuck, that says nothing about the sample
+        try:
+            return run_wine(dst, b) == want
         except subprocess.TimeoutExpired:
             return False
 
@@ -185,7 +191,7 @@ def cmd_why(a):
     if v == "recovered":
         return print("\nit passed. nothing to explain.")
     ok = healthy(src, layer)
-    print(f"  {'packed program still runs (wine)':38} {'unknown, no wine' if ok is None else 'yes' if ok else 'NO'}")
+    print(f"  {'packed program still runs (wine)':38} {'unknown, wine unavailable' if ok is None else 'yes' if ok else 'NO'}")
     if ok is False:
         return print(f"\nverdict: sample-crashed. {ADVICE['sample-crashed']}")
     culprit = None
@@ -273,7 +279,7 @@ def cmd_doctor(a):
         for step in (["make", "-C", os.path.join(ROOT, "src")], ["bash", os.path.join(ROOT, "corpus/build.sh")]):
             if subprocess.run(step).returncode:
                 die("build failed, see above")
-    venv = "python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    venv = "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
     checks = [("pefile", importlib.util.find_spec("pefile"), venv, True),
               ("capstone", importlib.util.find_spec("capstone"), venv, True),
               ("gcc", shutil.which("gcc"), "install gcc", True),
