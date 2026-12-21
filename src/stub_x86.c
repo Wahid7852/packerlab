@@ -28,7 +28,7 @@ __asm__(
     "  pushad\n"
     "  call 1f\n"
     "1: pop ebx\n"
-    "  sub ebx, offset 1b - offset stub_params\n"
+    "  .byte 0x81, 0xeb\n  .long 1b - stub_params\n" /* sub ebx, imm32. binutils 2.45 rejects the mnemonic form */
     "  push ebx\n"
     "  call _stub_unpack\n"
     "  add esp, 4\n"
@@ -39,7 +39,7 @@ __asm__(
     "  pushad\n"
     "  call 2f\n"
     "2: pop ebx\n"
-    "  sub ebx, offset 2b - offset stub_params\n"
+    "  .byte 0x81, 0xeb\n  .long 2b - stub_params\n"
     "  push ebx\n"
     "  call _stub_unpack\n"
     "  add esp, 4\n"
@@ -50,7 +50,7 @@ __asm__(
     "  popad\n"
     "  call 3f\n"
     "3: pop eax\n"
-    "  sub eax, offset 3b - offset stub_params\n"
+    "  .byte 0x2d\n  .long 3b - stub_params\n"       /* sub eax, imm32 */
     "  jmp dword ptr [eax+16]\n"          /* tail jump to the original entry point */
     ".att_syntax prefix\n");
 
