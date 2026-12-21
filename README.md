@@ -28,19 +28,7 @@ python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Real output, `./packerlab why L4 hello` against unipacker with write-then-execute on:
 
-```
-autopsy: hello at L4 (+ second layer, stolen entry bytes)
-
-  L4 as packed                           oep-bytes-stolen
-  packed program still runs (wine)       yes
-  remove the extra technique (L1)        recovered
-  only the second decrypt layer          recovered
-  only the stolen entry bytes            oep-bytes-stolen
-
-verdict: oep-bytes-stolen
-blame:   the stolen entry bytes
-fix:     entry point is right, the first instructions were moved. follow the jmp and put them back.
-```
+![packerlab why, recorded from a real run](docs/img/demo.gif)
 
 Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.11. `wine` and `upx` are optional. `exam` and `why` results are only as real as the tool you plug in: an emulator on Linux is not a live Windows run.
 
@@ -71,7 +59,7 @@ The scoreboard, programs recovered per tool and layer. Picking a cell shows what
 
 ![results matrix, L1 to L5 by tool](docs/img/dashboard-matrix.png)
 
-Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve and oepdump columns above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Landing page: https://packerlab.vercel.app (`tools/build_site.sh` builds it and the dashboard into `dist/`).
+Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve, mal_unpack and oepdump rows above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Landing page: https://packerlab.vercel.app (`tools/build_site.sh` builds it and the dashboard into `dist/`).
 
 ## Packer layers
 
