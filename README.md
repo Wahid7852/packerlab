@@ -4,11 +4,30 @@
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![platform: x86 PE](https://img.shields.io/badge/platform-x86%20PE-lightgrey.svg)](#)
-[![status: L1-L5 shipped](https://img.shields.io/badge/status-L1--L5%20shipped-green.svg)](#status)
+[![status: L1-L5 shipped](https://img.shields.io/badge/status-L1--L5%20shipped-green.svg)](#results)
 
-When an unpacker fails on a packed sample, you usually get one bit: *it failed*. That one bit hides four very different problems (the tool is weak, the sample crashed, anti-analysis fired, or the sample exited early), and each needs a different fix. Published unpacker evaluations mostly report success rates, not the reason behind each miss.
+**[See it in your browser](https://packerlab.vercel.app)**, no background needed.
 
-packerlab builds its own packers, in layers of increasing evasion, over benign programs it also builds from source. Because the packer is ours, the ground truth (original bytes, OEP, import table, section hashes) is known exactly. Every packed sample also writes stage beacons as it runs, so a harness can compare the stage a sample reached against the stage an unpacker dumped at, and emit a **cause label** instead of a pass/fail bit.
+Bad software often hides inside a locked box so antivirus can't read it. The box is called a **packer**, and a tool that opens it is an **unpacker**. When an unpacker fails you usually learn only that it failed. The tool may be weak, the program may have crashed or quit early, or it may have noticed it was being studied, and each of those needs a different fix.
+
+packerlab builds its own boxes and puts harmless programs, also built here, inside them. Because both sides are ours, we know exactly what should come out, so every failure gets a named cause.
+
+[![the site: pick a tool and a box, and see what came out](docs/img/site.png)](https://packerlab.vercel.app)
+
+On the site you pick a tool and a box. A scan colours each part of the program green if the tool got it out and orange if it is still hidden, and the lid lifts when the box is opened. The full table of every tool on every box is below it.
+
+### Names used here
+
+| Name | What it is |
+|---|---|
+| `oepdump` | my own unpacker. waits for the file to unlock itself, then copies it |
+| [`pe-sieve`](https://github.com/hasherezade/pe-sieve) | free tool that spots code changed in a running program |
+| [`mal_unpack`](https://github.com/hasherezade/mal_unpack) | free tool that runs a file and grabs what appears, using pe-sieve |
+| [`unipacker`](https://github.com/unipacker/unipacker) | free tool that runs a file on a pretend computer |
+| `upx -d` | the undo switch built into UPX. only opens UPX boxes |
+| [UPX](https://upx.github.io), MPRESS | free packers made by other people |
+| original entry point (OEP) | the first instruction the real program runs |
+| imports | the list of things a program asks Windows to do |
 
 ## Use it
 
@@ -38,7 +57,7 @@ Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.
 - **Runs** existing unpackers (`upx -d`, `unipacker`, `pe-sieve`, `mal_unpack`) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
 - **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 41 of 41 samples (L1 to L5, UPX and MPRESS).
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
-- **Shows** the results in plain words (`web/`): pick a tool and a box, and a 3D scan shows which parts of the program came out. The full tool by layer table sits below it.
+- **Shows** the results in plain words (`web/`, static, three.js). `tools/build_site.sh` builds it into `dist/`. To run it locally: `python3 -m http.server 8080` in the repo root, then open `localhost:8080/web/`.
 
 ## Results
 
@@ -55,21 +74,28 @@ oepdump (live)                 0x1460        1.00         ok      1.00
 
 pe-sieve recovers the code but leaves the entry point on the packer stub. oepdump stops at the tail jump, so the entry point is the real one, and it rebuilds the hidden imports from the live import table by address.
 
-The site, written for people who have never heard of a packer. A "box" there is a packing layer here:
+Programs fully recovered, out of those tried:
 
-![the scanner: a tool, a locked box, and what came out of it](docs/img/site.png)
+| | L1 | L2 | L3 | L4 | L5 | UPX | MPRESS |
+|---|---|---|---|---|---|---|---|
+| `oepdump` (live) | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 5/5 |
+| `pe-sieve` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 |
+| `mal_unpack` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 |
+| `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | |
+| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | |
+| `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | |
 
-Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve, mal_unpack and oepdump rows above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Site: https://packerlab.vercel.app (`tools/build_site.sh` builds it into `dist/`).
+Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live`, a run on real Windows, is final. A blank cell was not tried. `oepdump` has a head start, see [Limits](#limits).
 
 ## Packer layers
 
-| Layer | Technique |
-|---|---|
-| L1 | XOR `.text`, stub decrypts and jumps to the original entry point |
-| L2 | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits) |
-| L3 | L1 + API hashing, `kernel32` import descriptor deleted and resolved by hash |
-| L4 | L1 + second decrypt layer and stolen entry bytes |
-| L5 | process hollowing (live Windows only, not part of `exam`) |
+| Layer | Box on the site | Technique |
+|---|---|---|
+| L1 | scrambled | XOR `.text`, stub decrypts and jumps to the original entry point |
+| L2 | hides if watched | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits) |
+| L3 | hidden powers | L1 + API hashing, `kernel32` import descriptor deleted and resolved by hash |
+| L4 | missing first page | L1 + second decrypt layer and stolen entry bytes |
+| L5 | borrowed costume | process hollowing (live Windows only, not part of `exam`) |
 
 Each layer is an independent toggle on top of L1, so a failure can be re-run with one layer removed. The layer whose removal flips fail to pass is the one actually responsible.
 
@@ -102,7 +128,7 @@ corpus/       benign test programs, built from src/ with the toolchain above
 packerlab     the CLI
 tools/        harness, ground truth extractor, scorer, live-run driver, tests
 results/      matrix.json and detection rules
-web/          static site (no backend) reading results/matrix.json
+web/          the site (app.js words, box.js 3D scanner), reads results/matrix.json
 docs/         plan and security review notes
 ```
 

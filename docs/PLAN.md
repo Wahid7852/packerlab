@@ -7,8 +7,8 @@ Goal: a test bench that packs benign programs with our own packers, runs unpacke
 - **32-bit PE first.** unipacker and speakeasy-class emulators handle x86 best. x64 follows once L1 round-trips on x86.
 - **Corpus is built fresh from our own C source** (`corpus/src/`), not copied. The 24 original synthetic programs live on desktop-hf146qi (`data/benchmark/synth`), not on this machine, and rebuilding keeps every byte traceable to source we control.
 - **Packer core in C** (stub + packer CLI). Harness, ground truth, scoring and the dashboard data layer in Python 3.11 (3.14 breaks lxml, per user rule).
-- **Dashboard is a static site** (`web/`) that reads `results/matrix.json`. No backend. Three.js for the 3D piece, written procedurally because Blender is not installed.
-- **Design flow:** Penpot mockups first (MCP, needs user OAuth), then build from the mockups with the ui-taste and impeccable skills. Warm palette, editorial type, no card grids, no neon.
+- **The site is static** (`web/`) and reads `results/matrix.json`. No backend. Three.js for the 3D box, written procedurally.
+- **Design:** a light box scanner in plain words (2026-12-22), replacing the earlier dashboard. Every name on screen is explained. No card grids, no neon.
 
 ## Where files come from
 
@@ -38,7 +38,7 @@ Every result row carries its mode (`static`, `emulated` for unipacker-style emul
 
 Each stage ends with: tests green, an audit pass (`/code-review`, plus `/security-review` where the stage touches loaders), and one commit per small task. Subject only, `git commit -s`, no body, no AI attribution.
 
-0. **Scaffold.** git, `.gitignore`, project notes, docs, Penpot registered.
+0. **Scaffold.** git, `.gitignore`, project notes, docs, design tool registered.
 1. **Corpus + ground truth.** Template program, build script, 6 variants. `groundtruth.py` extracts hash, OEP, imports, section hashes to JSON. Tests: schema, hash stability across rebuilds.
 2. **L1 packer (x86).** XOR `.text`, stub decrypts, jumps to OEP. Manual round-trip: packed run output equals original run output under wine. Tests: byte-identical decrypted `.text`, OEP recorded.
 3. **Beacons + harness.** Shared buffer stage markers (S0 to S6), runner, verdict logic (`tool-crashed`, `no-dump`, `sample-crashed`, `early-exit`, `anti-analysis-tripped`, `dumped-too-early`, `oep-unrecovered`, `imports-unrecovered`, or `recovered`; `dumped-too-late` waits for the live dumper), dump distance.
@@ -46,7 +46,7 @@ Each stage ends with: tests green, an audit pass (`/code-review`, plus `/securit
 5. **L2 to L5**, one per stage, each adds a matrix row and an ablation toggle. L2 anti-debug, L3 API hashing + rebuilt IAT, L4 multi-layer + stolen OEP bytes, L5 hollowing/manual map.
 6. **OEP-aware dumper** (Windows, C, Win32 debug API). Validate against ground truth before it ever sees real malware.
 7. **Detection.** Artifacts from our runs, YARA + Sigma, test against pe-sieve/malfind/Volatility dumps.
-8. **Dashboard.** Mockups in Penpot, static site, 3D PE-layer model, reads the matrix. Can start in parallel once stage 4 produces a real row, so it is never designed against fake data.
+8. **Site.** Static, 3D box scanner plus the full table, reads the matrix.
 9. **Real samples.** Blocked on the Application Control fix. Not planned in detail until unblocked.
 
 ## Audit and test gates

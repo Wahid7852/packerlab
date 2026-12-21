@@ -1,11 +1,11 @@
-# Security review, L1 packer, stub and dashboard
+# Security review, L1 packer, stub and web page
 
 Date 2026-12-11. Scope: `src/packer.c`, `src/stub_x86.c`, `src/Makefile`, `tools/*`, `web/*`. Method: full manual read of the loader code, plus a mutation fuzzer (`tools/fuzz_packer.py`) against the ASAN and UBSAN build, 9,500 inputs over three seeds, 0 sanitizer reports. The `/security-review` skill could not run because the repo has no remote to diff against, so this review was done by hand and is not a substitute for a second pair of eyes.
 
 ## Fixed
 
 - **Section RVA plus size wrapped uint32** (`packer.c`). A header with `rva=0xFFFFFF00` was accepted and produced a silently corrupt output, with `.pk` placed over an existing section. No memory corruption, but a wrong file with a success exit code. Now refused, regression case `wrapping_section` in `tools/test_l1.py`.
-- **Unescaped value in the dashboard detail** (`web/app.js`). `seconds` was interpolated into `innerHTML` raw. Every other dynamic string already went through `esc()`. Now escaped too. This matters once real samples are run: tool notes carry sample-controlled text (unipacker prints section names), and all of it is escaped.
+- **Unescaped value in the dashboard detail** (`web/app.js` as it was then; the page was rewritten on 2026-12-22 and keeps the same rule). `seconds` was interpolated into `innerHTML` raw. Every other dynamic string already went through `esc()`. Now escaped too. This matters once real samples are run: tool notes carry sample-controlled text (unipacker prints section names), and all of it is escaped.
 
 ## Accepted limits, documented in source
 
