@@ -16,6 +16,8 @@ rc, out = run("exam", "--quick", "--", "cp", "{in}", "{out}")  # a "tool" that d
 assert rc == 0 and out.count("0/1") == 4 and "dumped-too-early" in out, out
 rc, out = run("why", "L1", "hello", "--", "false", "{in}", "{out}")
 assert "blame:   plain code encryption" in out, out
+rc, out = run("why", "L1", "hello", "--", "upx", "-d", "{in}", "-o", "{out}")  # a refusal is not a crash
+assert "no-dump" in out and "tool-crashed" not in out and "your tool said:" in out, out
 rc, out = run("why", "L3", "hello", "--", *UNI)
 assert "blame:   the hidden imports" in out, out
 rc, out = run("why", "L4", "hello", "--", *UNI)

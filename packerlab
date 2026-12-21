@@ -88,16 +88,23 @@ def command(argv):
     return cmd
 
 
+said = []  # the tool's last error line, so a silent failure is never a mystery
+
+
 def run_tool(cmd, packed, work, timeout):
     out = os.path.join(work, "dump.exe")
     argv = [a.replace("{in}", packed).replace("{out}", out) for a in cmd]
     try:
         r = subprocess.run(argv, cwd=work, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
+        said[:] = [f"still running after {timeout}s"]
         return None, True
     except OSError as e:
         die(f"could not start your tool: {e}")
-    return out, r.returncode != 0 and not os.path.exists(out)
+    if not os.path.exists(out):
+        lines = (r.stderr or r.stdout).decode(errors="replace").strip().splitlines()
+        said[:] = lines[-1:]
+    return out, r.returncode < 0  # killed by a signal. a plain non-zero exit is often just a polite refusal
 
 
 def trial(cmd, src, layer, timeout, flags=None):
@@ -180,8 +187,11 @@ def cmd_why(a):
         die(f"no layer {layer}. pick from: {', '.join(LAYERS)}")
 
     def step(label, lay, flags=None):
+        said.clear()
         v = trial(cmd, src, lay, a.timeout, flags)[0]
         print(f"  {label:38} {v or 'skipped'}")
+        if said:
+            print(f"    your tool said: {said[0][:200]}")
         return v
 
     print(f"autopsy: {name} at {layer} ({LAYERS[layer]})\n")
