@@ -76,6 +76,17 @@ static int is_tls_cb(DWORD_PTR va) {
     return 0;
 }
 
+/* a packer can call the program's TLS callbacks from its own stub and drop them from the TLS directory (UPX does), so the
+ * directory alone misses them. recognise the call instead: callback(image base, DLL_PROCESS_ATTACH, ...). an exe's entry
+ * point never has these arguments. ponytail: exe targets only, a DLL entry point looks exactly like this */
+static int called_as_cb(DWORD tid) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT, 0, tid); CONTEXT c; DWORD a[2] = {0, 0}; int ok;
+    if (!t) return 0;
+    c.ContextFlags = CONTEXT_CONTROL;
+    ok = GetThreadContext(t, &c) && rd(c.Esp + 4, a, sizeof a) && a[0] == (DWORD)base && a[1] == DLL_PROCESS_ATTACH;
+    CloseHandle(t); return ok;
+}
+
 /* hardware exec breakpoint (DR0) on the callback's return address, so its pages run until it is back in the loader */
 static int set_dr0(DWORD tid, DWORD_PTR *ret) {
     HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c; int ok = 0;
@@ -243,7 +254,7 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
     int ns = nt->FileHeader.NumberOfSections; DWORD simg0 = *size;
     Run *runs = calloc(4096, sizeof *runs); int nr = 0; if (!runs) return m;
     for (int si = 0; si < ns; si++) {
-        if (sh[si].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        int code = (sh[si].Characteristics & IMAGE_SCN_MEM_EXECUTE) != 0;   /* scanned too: UPX keeps the IAT in an executable section */
         DWORD lo = sh[si].VirtualAddress, hi = lo + (sh[si].Misc.VirtualSize ? sh[si].Misc.VirtualSize : sh[si].SizeOfRawData); if (hi > simg0) hi = simg0;
         int first_in_sec = nr, longest = 0;
         for (DWORD a = lo; a + 4 <= hi; ) {
@@ -256,7 +267,9 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
                 for (int i = 0; i < nmods; i++) if (votes[i] && (best < 0 || votes[i] > votes[best] || (votes[i] == votes[best] && prio(i) < prio(best)))) best = i;
                 DWORD q = a; int at; while (q < end && has_mod(*(DWORD *)(m + q), best, &at)) q += 4;
                 if (q == a) q = a + 4;   /* cannot happen: first slot always has a candidate; guard against a stuck loop */
-                if (nr < 4096) { runs[nr].rva = a; runs[nr].cnt = (int)((q - a) / 4); runs[nr].mod = best; if (runs[nr].cnt > longest) longest = runs[nr].cnt; nr++; }
+                /* in code, one export-looking dword can be an immediate. a real one-import table sits between nulls */
+                int stray = code && q - a == 4 && !(a >= lo + 4 && !*(DWORD *)(m + a - 4) && q + 4 <= hi && !*(DWORD *)(m + q));
+                if (!stray && nr < 4096) { runs[nr].rva = a; runs[nr].cnt = (int)((q - a) / 4); runs[nr].mod = best; if (runs[nr].cnt > longest) longest = runs[nr].cnt; nr++; }
                 a = q;
             }
         }
@@ -384,7 +397,7 @@ int main(int argc, char **argv) {
                 if (st[pg] == WRITTEN && incb) {                                              /* callee page of a TLS callback */
                     if (nrelax < 256) relax[nrelax++] = pg;
                     protect(pg, PAGE_EXECUTE_READWRITE);
-                } else if (st[pg] == WRITTEN && is_tls_cb(va)) {                              /* CRT or program TLS callback, not the OEP */
+                } else if (st[pg] == WRITTEN && (is_tls_cb(va) || called_as_cb(e.dwThreadId))) {                              /* CRT or program TLS callback, not the OEP */
                     DWORD_PTR rv;
                     if (set_dr0(e.dwThreadId, &rv)) { incb = 1; nrelax = 0; relax[nrelax++] = pg; protect(pg, PAGE_EXECUTE_READWRITE); ncb++; }
                     else { hit = 1; oep = va; }                                               /* no DR support: fall back to first exec */
