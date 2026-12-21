@@ -1,3 +1,4 @@
 {
- "mal_unpack32.zip": {"version": "1.0", "source": "https://github.com/hasherezade/mal_unpack/releases/tag/1.0", "sha256": "623afebcd986a2ef8959a16f102d81400dabe6ceeda0c2eb5e892eea8838aefe"}
+ "mal_unpack32.zip": {"version": "1.0", "source": "https://github.com/hasherezade/mal_unpack/releases/tag/1.0", "sha256": "623afebcd986a2ef8959a16f102d81400dabe6ceeda0c2eb5e892eea8838aefe"},
+ "mpress.exe": {"version": "2.19", "source": "MATCODE (discontinued), copy kept on the Windows test box, not vendored", "sha256": "2852680c94a9d68cdab285012d9328a1ceca290db60c9e35155c2bb3e46a41b4"}
 }

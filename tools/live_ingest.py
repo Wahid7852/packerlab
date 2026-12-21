@@ -12,9 +12,11 @@ def pick(dumps, base):
     exes = [d.replace("\\", "/") for d in dumps if d.lower().endswith(".exe")]  # raw.json is written on Windows
     return max(exes, key=lambda d: os.path.getsize(os.path.join(base, d))) if exes else None
 
+THIRD_PARTY = ("UPX", "MPRESS")
+
 def stages_of(r):
     """None for a packer that writes no beacons, so an empty list is not read as `the sample never got there`"""
-    return None if r["layer"] == "UPX" else r["stages"]
+    return None if r["layer"] in THIRD_PARTY else r["stages"]
 
 def rows_from(live_dir):
     raw = json.load(open(os.path.join(live_dir, "raw.json"))); rows = []
@@ -55,7 +57,7 @@ def main():
     done = {(x["tool"], x["layer"], x["program"]) for x in new}  # replace only what this run covered
     m["rows"] = [x for x in m["rows"] if not (x["mode"] == "live" and (x["tool"], x["layer"], x["program"]) in done)] + new
     for x in new:
-        m["layers"].setdefault(x["layer"], {"kind": "known" if x["layer"] == "UPX" else "ours"})  # a live-only layer (e.g. L5) never goes through harness.py
+        m["layers"].setdefault(x["layer"], {"kind": "known" if x["layer"] in THIRD_PARTY else "ours"})  # a live-only layer (e.g. L5) never goes through harness.py
     json.dump(m, open(mp, "w"), indent=1, sort_keys=True); open(mp, "a").write("\n")
     for x in new: print(x["layer"], x["program"], x["verdict"], x["stages"])
 
