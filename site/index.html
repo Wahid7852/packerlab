@@ -82,14 +82,14 @@
   </section>
 
   <section class="band">
-    <h2>what a label means</h2>
+    <h2>how a dump fails</h2>
     <dl class="labels">
-      <div><dt>dumped-too-early</dt><dd>the tool saved the image before the program was decrypted. it got the stub.</dd></div>
-      <div><dt>anti-analysis-tripped</dt><dd>the sample died after its anti-debug check, under this tool only.</dd></div>
-      <div><dt>oep-unrecovered</dt><dd>right code, wrong entry point. the dump still starts in the packer.</dd></div>
-      <div><dt>oep-bytes-stolen</dt><dd>right entry point, but the first bytes there are the packer's jump, not the program.</dd></div>
-      <div><dt>imports-unrecovered</dt><dd>the program is back, the import table is not.</dd></div>
-      <div><dt>sample-crashed · early-exit</dt><dd>the sample, not the tool, ended the run before the tail jump.</dd></div>
+      <div><dt>stopped too early</dt><dd>the tool saved the image before the program was decrypted. it got the stub.</dd></div>
+      <div><dt>tool was spotted</dt><dd>the sample died after its anti-debug check, under this tool only.</dd></div>
+      <div><dt>no entry point</dt><dd>right code, wrong entry point. the dump still starts in the packer.</dd></div>
+      <div><dt>first lines moved</dt><dd>right entry point, but the first bytes there are the packer's jump, not the program.</dd></div>
+      <div><dt>imports incomplete</dt><dd>the program is back, the import table is not.</dd></div>
+      <div><dt>program crashed or quit</dt><dd>the sample, not the tool, ended the run before the tail jump.</dd></div>
     </dl>
   </section>
 

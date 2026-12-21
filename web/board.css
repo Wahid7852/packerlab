@@ -7,27 +7,44 @@
 .board tbody th { text-align: left; font: 400 26px/1.15 var(--serif); padding: 14px 12px 14px 0; border-top: 1px solid var(--rule); }
 .board tbody th small { margin-top: 4px; }
 .board td { border-top: 1px solid var(--rule); padding: 4px; height: 96px; }
-.board td button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 100%; height: 100%; min-height: 86px; padding: 8px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; background: rgba(228,87,46,.13); transition: border-color .15s, transform .15s cubic-bezier(.16,1,.3,1); }
-.board td button.all { background: rgba(155,181,132,.14); } .board td button.some { background: rgba(214,166,74,.14); }
-.board td button:hover { border-color: var(--bone2); transform: translateY(-2px); }
+.board td button { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 7px; width: 100%; height: 100%; min-height: 86px; padding: 10px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.board td button.all { background: rgba(155,181,132,.13); } .board td button.some { background: rgba(214,166,74,.11); }
+.board td button:hover { border-color: var(--rule); background-color: var(--bg2); }
 .board td button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.board td button[aria-pressed="true"] { border-color: var(--bone); }
-.board b { font: 400 34px/1 var(--read); color: var(--ember); } .board .all b { color: var(--sage); } .board .some b { color: var(--brass); }
-.board b small { display: inline; font: 400 17px var(--read); }
-.board button span { font: 400 11px/1.35 var(--mono); color: var(--bone); overflow-wrap: anywhere; }
-.board .skip span { padding: 8px; font: 400 11px var(--mono); color: var(--bone2); }
+.board td button[aria-pressed="true"] { border-color: var(--bone); background-color: var(--bg2); }
+.board button span:not(.track) { font: 400 17px/1.2 var(--read); color: var(--bone); text-wrap: balance; }
+.board .all span:not(.track) { color: var(--sage); }
+.board button small { font: 400 11px/1 var(--mono); color: var(--bone2); }
+.track { display: inline-flex; gap: 3px; }
+.track i { width: 13px; height: 7px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--bone2); }
+.track i.yes { background: var(--bone2); box-shadow: none; }
+.track i.na { box-shadow: none; background: var(--rule); height: 2px; align-self: center; }
+.all .track i.yes, .legend .track i.yes { background: var(--sage); }
+.legend { font: 400 16px/1.5 var(--read); color: var(--bone2); margin: 0 0 26px; max-width: 46em; }
+.legend .track { margin-right: 8px; }
+.board .skip span { padding: 10px; font: 400 11px var(--mono); color: var(--bone2); }
 .controls th { color: var(--bone2); }
 .note { font: 400 16px/1.5 var(--read); color: var(--bone2); margin: 18px 0 44px; }
 .note .toggle { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 4px; margin-left: 12px; }
 .note .toggle:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
-.drill h3 { font: 400 clamp(24px, 2.6vw, 34px)/1.15 var(--serif); margin: 0 0 20px; text-wrap: balance; }
+.drill h3 { font: 400 clamp(24px, 2.6vw, 34px)/1.15 var(--serif); margin: 0 0 14px; text-wrap: balance; max-width: 26em; }
+.why { margin: 0 0 8px; max-width: 40em; color: var(--bone2); } .why b { font-weight: 400; color: var(--brass); margin-right: 8px; }
+.path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 28px 0 14px; padding: 0; max-width: 720px; }
+.path li { border-top: 2px solid var(--rule); padding: 16px 12px 0 0; font: 400 20px/1.2 var(--read); position: relative; }
+.path li.yes { border-color: var(--sage); }
+.path i { position: absolute; top: -8px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 2px var(--bone2); }
+.path li.yes i { background: var(--sage); box-shadow: none; }
+.path small { display: block; margin-top: 4px; font: 400 11px/1.4 var(--mono); color: var(--bone2); }
+.path li.no { color: var(--bone); } .path li.no small { color: var(--ember); } .path li.na { color: var(--bone2); }
+.all-of { font-size: 16px; color: var(--bone2); }
 .steps th, .steps td { text-align: left; padding: 9px 12px 9px 0; border-top: 1px solid var(--rule); font: 400 13px/1.4 var(--mono); }
 .steps { margin-bottom: 26px; }
 .steps thead th { border-top: 0; color: var(--bone2); font-size: 11px; }
 .steps i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--sage); }
 .steps td.no i { background: transparent; box-shadow: inset 0 0 0 2px var(--ember); }
-.steps td.no span, .steps td.v.no { color: var(--ember); } .steps td.v.yes { color: var(--sage); }
-.steps td.yes span { color: var(--bone2); } .steps td.none { color: var(--bone2); }
+.steps td.na i { height: 2px; border-radius: 0; background: var(--bone2); vertical-align: middle; }
+.steps td.no span { color: var(--ember); } .steps td.na span { color: var(--bone2); } .steps td.v.yes { color: var(--sage); }
+.steps td.yes span { color: var(--bone2); }
 @media (max-width: 800px) {
   .board, .board tbody, .board tr, .board tbody th { display: block; }
   .board tbody[hidden] { display: none; }
@@ -36,16 +53,16 @@
   .board tbody th { grid-column: 1 / -1; padding-bottom: 6px; }
   .board td { border: 0; padding: 0; height: auto; display: flex; flex-direction: column; }
   .board td::before { content: attr(data-layer); font: 500 11px/1.8 var(--mono); color: var(--bone2); }
-  .board b { font-size: 28px; }
+  .path { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
   .steps thead { display: none; }
   .steps, .steps tbody { display: block; }
   .steps tr { display: flex; flex-wrap: wrap; column-gap: 16px; border-top: 1px solid var(--rule); padding: 10px 0; }
   .steps th, .steps td { border: 0; padding: 2px 0; }
   .steps th { width: 100%; }
-  .steps td.yes span, .steps td.no:not(.v) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .steps td:not(.v):not(.none) { font-size: 11px; }
+  .steps td.yes span, .steps td.no span, .steps td.na span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .steps td:not(.v) { font-size: 11px; }
   .steps td:nth-of-type(1)::after { content: "code"; } .steps td:nth-of-type(2)::after { content: "entry"; }
   .steps td:nth-of-type(3)::after { content: "bytes"; } .steps td:nth-of-type(4)::after { content: "imports"; }
-  .steps td.v::after, .steps td.none::after { content: none; }
+  .steps td.v::after { content: none; }
 }
-@media (prefers-reduced-motion: reduce) { .board td button { transition: none; } .board td button:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .board td button { transition: none; } }
