@@ -38,7 +38,7 @@ Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.
 - **Runs** existing unpackers (`upx -d`, `unipacker`, `pe-sieve`, `mal_unpack`) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
 - **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 41 of 41 samples (L1 to L5, UPX and MPRESS).
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
-- **Shows** the results as a scoreboard (`web/`): tools by layer, click a cell to see how far each dump got.
+- **Shows** the results in plain words (`web/`): pick a tool and a box, and a 3D scan shows which parts of the program came out. The full tool by layer table sits below it.
 
 ## Results
 
@@ -55,11 +55,11 @@ oepdump (live)                 0x1460        1.00         ok      1.00
 
 pe-sieve recovers the code but leaves the entry point on the packer stub. oepdump stops at the tail jump, so the entry point is the real one, and it rebuilds the hidden imports from the live import table by address.
 
-The scoreboard, programs recovered per tool and layer. Picking a cell shows what came back for each program:
+The site, written for people who have never heard of a packer. A "box" there is a packing layer here:
 
-![results matrix, L1 to L5 by tool](docs/img/dashboard-matrix.png)
+![the scanner: a tool, a locked box, and what came out of it](docs/img/site.png)
 
-Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve, mal_unpack and oepdump rows above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Landing page: https://packerlab.vercel.app (`tools/build_site.sh` builds it and the dashboard into `dist/`).
+Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live` is final: the pe-sieve, mal_unpack and oepdump rows above are live runs on real Windows, unipacker and `upx -d` are emulated or static. Site: https://packerlab.vercel.app (`tools/build_site.sh` builds it into `dist/`).
 
 ## Packer layers
 
@@ -102,7 +102,7 @@ corpus/       benign test programs, built from src/ with the toolchain above
 packerlab     the CLI
 tools/        harness, ground truth extractor, scorer, live-run driver, tests
 results/      matrix.json and detection rules
-web/          static dashboard (no backend) reading results/matrix.json
+web/          static site (no backend) reading results/matrix.json
 docs/         plan and security review notes
 ```
 

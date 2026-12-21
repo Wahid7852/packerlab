@@ -3,25 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#15100c">
-<title>packerlab // results</title>
-<meta name="description" content="which unpacker fails on which packing technique, and why">
-<link rel="icon" href="data:,">
-<link rel="preload" href="fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>packerlab // what's in the box?</title>
+<meta name="description" content="bad software hides in locked boxes. here is what each tool got out of them.">
+<meta name="theme-color" content="#eef2f6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l12 7v12l-12 7-12-7V10z' fill='%231f5eff'/><path d='M4 10l12 7 12-7M16 17v12' stroke='%23fff' stroke-width='2' fill='none'/></svg>">
+<meta property="og:title" content="packerlab // what's in the box?">
+<meta property="og:description" content="bad software hides in locked boxes. here is what each tool got out of them.">
+<meta property="og:image" content="https://packerlab.vercel.app/img/site.png">
+<link rel="preload" href="fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="board.css">
 </head>
 <body>
-<a class="skip-link" href="#board">skip to results</a>
-<header class="top">
+<a class="skip" href="#all">skip to all results</a>
+<header>
   <a class="mark" href="./" translate="no">packerlab</a>
-  <a href="https://github.com/Wahid7852/packerlab">source</a>
+  <span class="by">by abdul wahid khan</span>
+  <nav>
+    <a href="#all">all results</a>
+    <a class="wide" href="https://github.com/Wahid7852/packerlab#readme">how i built it</a>
+    <a href="https://github.com/Wahid7852/packerlab">code</a>
+  </nav>
 </header>
+
 <main>
-  <h1>which unpacker fails, and why.</h1>
-  <p class="lede">six small programs, packed five ways by our own packers, once by UPX and once by MPRESS. pick a cell to see how far each dump got. oepdump was developed against these samples, and pe-sieve and mal_unpack do not try to find the entry point, so read this as a map of techniques, not a ranking of tools.</p>
-  <div id="board"><p>reading results…</p></div>
+  <div class="scan">
+    <div class="intro">
+      <h1>what's in the box?</h1>
+      <p>bad software hides in locked boxes so antivirus can't read it. i locked up harmless programs the same way and let five tools try to open them.</p>
+      <details class="tools" id="tools">
+        <summary><span id="current">pick a tool</span><b>change</b></summary>
+        <div class="listhead"><h2>pick a tool</h2><span>boxes opened</span></div>
+        <ul id="toollist"></ul>
+      </details>
+      <p class="foot" id="foot"></p>
+    </div>
+
+    <section class="view" aria-label="what the tool got out">
+      <div class="say" aria-live="polite">
+        <h2 id="head">reading the results…</h2>
+        <p id="why"></p>
+        <p id="next" class="next"></p>
+        <p id="mode" class="mode"></p>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="gl" aria-hidden="true"></canvas>
+        <svg id="leaders" aria-hidden="true"></svg>
+        <ul class="parts" id="parts"></ul>
+        <p class="drag" aria-hidden="true">drag to turn the box</p>
+      </div>
+    </section>
+  </div>
+
+  <nav class="belt" aria-label="pick a box">
+    <ul id="belt"></ul>
+  </nav>
+
+  <section class="all" id="all">
+    <h2>every tool on every box</h2>
+    <p>tap any square to put it on the scanner. "opened" means every part of every test program came back.</p>
+    <div class="scroll"><table id="table"></table></div>
+    <p class="small">the tool i built was written while looking at these boxes, so it has a head start. read this as which tricks stop which tools, not as a league table. <a href="../results/matrix.json">raw results (json)</a></p>
+  </section>
 </main>
+
+<footer>
+  <span>packerlab</span>
+  <p>every test program is harmless and written by me. no real malware is in this project.</p>
+  <a href="https://github.com/Wahid7852/packerlab">code on github</a>
+</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
