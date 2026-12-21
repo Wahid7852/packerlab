@@ -97,7 +97,7 @@ function table() {
   const row = ([t, name, what]) => {
     const modes = [...new Set(data.rows.filter((r) => r.tool === t).map((r) => r.mode))];
     const how = { live: 'real windows pc', emulated: 'pretend computer', static: 'file only', 'dynamic-wine': 'windows imitation' };
-    return `<tr><th scope="row"><b translate="no">${esc(name)}</b><span>${esc(what)}</span><em>${modes.map((m) => how[m] || m).join(', ')}</em></th>${BOXES.map(([b]) => {
+    return `<tr><th scope="row"><b translate="no">${esc(name)}</b><span>${esc(what)}</span><em>${modes.map((m) => esc(how[m] || m)).join(', ')}</em></th>${BOXES.map(([b]) => {
       const s = summary(t, b);
       return s ? `<td><button type="button" class="${state(s)}" data-t="${t}" data-b="${b}" aria-label="${esc(name)} on ${b}: ${word(s)}">${word(s)}</button></td>` : '<td><span class="untried">not tried</span></td>';
     }).join('')}</tr>`;
