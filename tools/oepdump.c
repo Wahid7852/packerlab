@@ -87,6 +87,45 @@ static int called_as_cb(DWORD tid) {
     CloseHandle(t); return ok;
 }
 
+/* registers as the packed file's own entry point got them, caught with an int3 there (Windows drops a debug register set this
+ * early). a stub that saves them with pushad and then runs freshly written code (MPRESS's second stage) still has that
+ * frame on the stack: not the OEP yet */
+static DWORD ep_va, ep_regs[8];   /* in pushad's memory order: edi esi ebp esp ebx edx ecx eax. ep_regs[3] == 0 until caught */
+static unsigned char ep_byte;
+
+static void poke(DWORD_PTR a, unsigned char v) {
+    DWORD old, x; VirtualProtectEx(hp, (void *)a, 1, PAGE_EXECUTE_READWRITE, &old); WriteProcessMemory(hp, (void *)a, &v, 1, 0);
+    VirtualProtectEx(hp, (void *)a, 1, old, &x); FlushInstructionCache(hp, (void *)a, 1);
+}
+
+static void watch_ep(void) {
+    unsigned char h[PG]; IMAGE_NT_HEADERS32 *nt;
+    if (!rd(base, h, PG) || !(nt = nt_of(h, PG))) return;
+    ep_va = (DWORD)base + nt->OptionalHeader.AddressOfEntryPoint;
+    if (rd(ep_va, &ep_byte, 1)) poke(ep_va, 0xCC); else ep_va = 0;
+}
+
+static void caught_ep(DWORD tid) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c;
+    poke(ep_va, ep_byte);
+    if (!t) return;
+    c.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
+    if (GetThreadContext(t, &c)) {
+        c.Eip = ep_va;
+        DWORD r[8] = {c.Edi, c.Esi, c.Ebp, c.Esp, c.Ebx, c.Edx, c.Ecx, c.Eax}; memcpy(ep_regs, r, sizeof r);
+        SetThreadContext(t, &c);
+    }
+    CloseHandle(t);
+}
+
+static int frame_live(DWORD tid) {
+    HANDLE t; CONTEXT c; DWORD m[8]; int ok;
+    if (!ep_regs[3] || !(t = OpenThread(THREAD_GET_CONTEXT, 0, tid))) return 0;
+    c.ContextFlags = CONTEXT_CONTROL;
+    ok = GetThreadContext(t, &c) && c.Esp <= ep_regs[3] - 32 && rd(ep_regs[3] - 32, m, sizeof m) && !memcmp(m, ep_regs, sizeof m);
+    CloseHandle(t); return ok;
+}
+
 /* hardware exec breakpoint (DR0) on the callback's return address, so its pages run until it is back in the loader */
 static int set_dr0(DWORD tid, DWORD_PTR *ret) {
     HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c; int ok = 0;
@@ -371,6 +410,7 @@ int main(int argc, char **argv) {
             if (nps < 2) {
                 cur = &ps[nps]; cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
                 patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
+                if (nps == 0) watch_ep();                    /* before arm(), which makes the page unreadable */
                 if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint or second DLL load */
                 nps++;
             }
@@ -379,6 +419,9 @@ int main(int argc, char **argv) {
         case EXCEPTION_DEBUG_EVENT: {
             EXCEPTION_RECORD *r = &e.u.Exception.ExceptionRecord;
             cont = DBG_EXCEPTION_NOT_HANDLED;
+            if (r->ExceptionCode == EXCEPTION_BREAKPOINT && cur == &ps[0] && ep_va && !ep_regs[3] && (DWORD_PTR)r->ExceptionAddress == ep_va) {
+                caught_ep(e.dwThreadId); cont = DBG_CONTINUE; break;
+            }
             if (r->ExceptionCode == EXCEPTION_BREAKPOINT && !cur->bp_seen) {   /* the loader's own initial int3 */
                 cur->bp_seen = 1; cont = DBG_CONTINUE;
                 if (cur->pending) { cur->pending = 0; cur->armed = arm(1); }  /* hollowed child: image is in place, loader init done, nothing of it has run */
@@ -401,6 +444,8 @@ int main(int argc, char **argv) {
                     DWORD_PTR rv;
                     if (set_dr0(e.dwThreadId, &rv)) { incb = 1; nrelax = 0; relax[nrelax++] = pg; protect(pg, PAGE_EXECUTE_READWRITE); ncb++; }
                     else { hit = 1; oep = va; }                                               /* no DR support: fall back to first exec */
+                } else if (st[pg] == WRITTEN && cur == &ps[0] && frame_live(e.dwThreadId)) {      /* a later stage of the stub */
+                    protect(pg, PAGE_EXECUTE_READWRITE); st[pg] = UNTRACKED;                      /* ponytail: misses an OEP sharing this page */
                 } else if (st[pg] == WRITTEN) { hit = 1; oep = va; }
                 else { protect(pg, orig[pg]); st[pg] = UNTRACKED; }                            /* original code running, stop watching it */
             } else protect(pg, PAGE_READONLY);                                                 /* read of a clean page */

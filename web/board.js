@@ -6,7 +6,7 @@ const TOOLS = [
   ['unipacker+wx', 'unipacker, tuned', 'write-then-execute on'], ['unipacker', 'unipacker', 'default settings'], ['upx-d', 'upx -d', 'undoes UPX only'],
 ];
 const CONTROLS = [['oracle', 'oracle', 'given the key and entry point'], ['null', 'nothing', 'packed file handed back']];
-const LAYERS = [['L1', 'encrypted code'], ['L2', 'anti-debug'], ['L3', 'hidden imports'], ['L4', 'stolen bytes'], ['L5', 'hollowing'], ['UPX', 'known packer'], ['MPRESS', 'unseen packer']];
+const LAYERS = [['L1', 'encrypted code'], ['L2', 'anti-debug'], ['L3', 'hidden imports'], ['L4', 'stolen bytes'], ['L5', 'hollowing'], ['UPX', 'known packer'], ['MPRESS', 'second packer']];
 const WHY = {
   recovered: 'code, entry point and imports all came back.',
   'dumped-too-early': 'saved before the code was decrypted.',
