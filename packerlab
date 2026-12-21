@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""packerlab: your unpacker says it failed. find out why.
+
+Run with no arguments for the guided menu.
+
+  packerlab doctor [--fix]                  check this machine
+  packerlab learn [1-5]                     watch a program get packed, layer by layer
+  packerlab exam -- TOOL ... {in} {out}     report card for any command-line unpacker
+  packerlab why L3 hello -- TOOL ... {in} {out}
+                                            rerun with one technique removed, name the culprit
+  packerlab make DIR                        write packed samples for GUI / Windows unpackers
+  packerlab grade DIR                       score the dumps you saved in DIR (same file names as the samples)
+
+Only the bundled benign programs get packed. There is no "pack my exe" command, on purpose.
+"""
+import argparse, glob, json, os, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.realpath(__file__))
+VENV = os.path.join(ROOT, ".venv")
+if os.path.exists(os.path.join(VENV, "bin/python")) and sys.prefix != VENV:
+    os.execv(os.path.join(VENV, "bin/python"), [os.path.join(VENV, "bin/python"), os.path.realpath(__file__)] + sys.argv[1:])
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+PACKER = os.path.join(ROOT, "build/packer")
+LAYERS = {"L1": "encrypted code", "L2": "+ anti-debug", "L3": "+ hidden imports", "L4": "+ second layer, stolen entry bytes"}
+ADVICE = {
+    "recovered": "nothing to fix.",
+    "tool-crashed": "the tool itself died. read its output, this is a bug report, not a packer problem.",
+    "no-dump": "the tool gave nothing back. check that it writes to {out}.",
+    "sample-crashed": "the packed program is broken. fix the sample before blaming the tool.",
+    "dumped-too-early": "saved before the code was decrypted. make it wait for the jump into written memory.",
+    "oep-unrecovered": "code is there, entry point still on the stub. it needs to catch the tail jump.",
+    "oep-bytes-stolen": "entry point is right, the first instructions were moved. follow the jmp and put them back.",
+    "imports-unrecovered": "code is there, import table is not. rebuild it from resolved addresses, not names.",
+}
+
+
+def die(msg):
+    sys.exit(f"packerlab // {msg}")
+
+
+def programs(build="build"):
+    found = sorted(glob.glob(os.path.join(ROOT, "corpus", build, "*.exe")))
+    if not found or not os.path.exists(PACKER):
+        die("nothing built yet. run: ./packerlab doctor --fix")
+    return {os.path.basename(p)[:-4]: p for p in found}
+
+
+def pack(src, dst, layer, flags=None):
+    """returns False when this program cannot take this layer (no clean bytes to steal)"""
+    from steal import steal_len
+    from harness import KEY
+    if flags is None:
+        try:
+            flags = {"L1": [], "L2": ["-a"], "L3": ["-i"], "L4": ["-m", "-s", "?"]}[layer]
+        except KeyError:
+            die(f"no layer {layer}. pick from: {', '.join(LAYERS)}")
+    try:
+        flags = [str(steal_len(src)) if f == "?" else f for f in flags]
+    except ValueError:
+        return False
+    subprocess.run([PACKER, *flags, src, dst, KEY], check=True, capture_output=True, text=True, timeout=30)
+    return True
+
+
+def grade_dump(orig, dump, crashed=False):
+    import pefile
+    from harness import verdict
+    from score import score
+    f = {"tool_crashed": crashed, "dump": None, "score": None}
+    if dump and os.path.exists(dump):
+        try:
+            f["score"], f["dump"] = score(orig, dump), dump
+        except pefile.PEFormatError:
+            pass
+    return verdict(f), f["score"]
+
+
+def command(argv):
+    """the user's unpacker, as typed after --. relative paths are resolved now because each run gets its own cwd."""
+    if not any("{in}" in a for a in argv) or not any("{out}" in a for a in argv):
+        die("tell me how to call your tool, with {in} and {out}. example:\n  ./packerlab exam -- upx -d {in} -o {out}")
+    cmd = [os.path.abspath(a) if os.sep in a and os.path.exists(a) else a for a in argv]
+    if not shutil.which(cmd[0]):
+        die(f"cannot find '{cmd[0]}' on this machine")
+    return cmd
+
+
+def run_tool(cmd, packed, work, timeout):
+    out = os.path.join(work, "dump.exe")
+    argv = [a.replace("{in}", packed).replace("{out}", out) for a in cmd]
+    try:
+        r = subprocess.run(argv, cwd=work, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return None, True
+    except OSError as e:
+        die(f"could not start your tool: {e}")
+    return out, r.returncode != 0 and not os.path.exists(out)
+
+
+def trial(cmd, src, layer, timeout, flags=None):
+    with tempfile.TemporaryDirectory(prefix="pl-") as work:
+        packed = os.path.join(work, "packed.exe")
+        if not pack(src, packed, layer, flags):
+            return None, None
+        out, crashed = run_tool(cmd, packed, work, timeout)
+        return grade_dump(src, out, crashed)
+
+
+def report(results):
+    """results: {(program, layer): verdict or None}"""
+    names = sorted({p for p, _ in results}); layers = sorted({l for _, l in results})
+    print("\n" + " " * 10 + "".join(f"{l:22}" for l in layers))
+    for n in names:
+        print(f"{n:10}" + "".join(f"{(results[n, l] or 'skipped'):22}" for l in layers))
+    print()
+    worst = None
+    for l in layers:
+        got = [results[n, l] for n in names if results[n, l]]
+        ok = got.count("recovered")
+        fails = [v for v in got if v != "recovered"]
+        line = f"{l}  {LAYERS[l]:36} {ok}/{len(got)}"
+        if fails:
+            top = max(set(fails), key=fails.count)
+            line += f"  mostly {top}"
+            worst = worst or (l, names[[results[n, l] for n in names].index(top)], top)
+        print(line)
+    return worst
+
+
+def cmd_exam(a):
+    cmd = command(a.tool); progs = programs()
+    if a.quick:
+        progs = {"hello": progs["hello"]}
+    res = {}
+    for layer in LAYERS:
+        for name, src in progs.items():
+            print(f"  {layer} {name} ...", end="\r", flush=True, file=sys.stderr)
+            res[name, layer] = trial(cmd, src, layer, a.timeout)[0]
+    worst = report(res)
+    if a.json:
+        json.dump([{"program": p, "layer": l, "verdict": v} for (p, l), v in res.items()], open(a.json, "w"), indent=1)
+    if worst:
+        layer, name, verdict = worst
+        print(f"\nfirst wall: {layer}. {ADVICE[verdict]}")
+        print(f"next: ./packerlab why {layer} {name} -- {' '.join(a.tool)}")
+    else:
+        print("\nclean sweep. your unpacker beat every layer here.")
+
+
+def healthy(src, layer):
+    """does the packed program still behave like the original? None when wine is missing."""
+    if not shutil.which("wine"):
+        return None
+    from test_l1 import run_wine
+    with tempfile.TemporaryDirectory(prefix="pl-") as work:
+        dst = os.path.join(work, "packed.exe")
+        pack(src, dst, layer)
+        a, b = os.path.join(work, "a"), os.path.join(work, "b")
+        os.mkdir(a); os.mkdir(b)
+        try:
+            return run_wine(src, a) == run_wine(dst, b)
+        except subprocess.TimeoutExpired:
+            return False
+
+
+def cmd_why(a):
+    cmd = command(a.tool); progs = programs()
+    name = a.program.removesuffix(".exe")
+    if name not in progs:
+        die(f"no program '{name}'. pick from: {', '.join(progs)}")
+    src, layer = progs[name], a.layer.upper()
+    if layer not in LAYERS:
+        die(f"no layer {layer}. pick from: {', '.join(LAYERS)}")
+
+    def step(label, lay, flags=None):
+        v = trial(cmd, src, lay, a.timeout, flags)[0]
+        print(f"  {label:38} {v or 'skipped'}")
+        return v
+
+    print(f"autopsy: {name} at {layer} ({LAYERS[layer]})\n")
+    v = step(f"{layer} as packed", layer)
+    if v is None:
+        die(f"{name} cannot be packed at {layer}. try another program.")
+    if v == "recovered":
+        return print("\nit passed. nothing to explain.")
+    ok = healthy(src, layer)
+    print(f"  {'packed program still runs (wine)':38} {'unknown, no wine' if ok is None else 'yes' if ok else 'NO'}")
+    if ok is False:
+        return print(f"\nverdict: sample-crashed. {ADVICE['sample-crashed']}")
+    culprit = None
+    if layer != "L1" and step("remove the extra technique (L1)", "L1") == "recovered":
+        culprit = {"L2": "the anti-debug check", "L3": "the hidden imports", "L4": "L4"}[layer]
+        if layer == "L4":
+            m = step("only the second decrypt layer", "L4", ["-m"])
+            s = step("only the stolen entry bytes", "L4", ["-s", "?"])
+            culprit = {(True, False): "the stolen entry bytes", (False, True): "the second decrypt layer"}.get(
+                (m == "recovered", s == "recovered"), "the second layer and the stolen bytes together" if m == s == "recovered" else "both, each on its own")
+    print(f"\nverdict: {v}")
+    print(f"blame:   {culprit or 'plain code encryption. it already fails without any extra technique'}")
+    print(f"fix:     {ADVICE[v]}")
+
+
+def cmd_make(a):
+    progs = programs("build-hold"); os.makedirs(a.dir, exist_ok=True); n = 0
+    for layer in LAYERS:
+        for name, src in progs.items():
+            n += pack(src, os.path.join(a.dir, f"{layer}_{name}.exe"), layer)
+    print(f"{n} packed samples in {a.dir}. they are benign, they print a line or show a window.")
+    print("on windows, set PACKERLAB_HOLD=1 so a sample stays alive long enough to attach.")
+    print(f"unpack them, save each dump under the same file name, then: ./packerlab grade <that folder>")
+
+
+def cmd_grade(a):
+    progs = programs("build-hold")
+    if not os.path.isdir(a.dir):
+        die(f"no folder {a.dir}")
+    res = {(n, l): grade_dump(s, os.path.join(a.dir, f"{l}_{n}.exe"))[0] for l in LAYERS for n, s in progs.items()}
+    report(res)
+
+
+def show(path, rva_of_interest):
+    from groundtruth import extract
+    import pefile
+    g = extract(path)
+    print(f"    entry point {g['oep_rva']:#x}, in {g['oep_section']}   imports {g['import_count']}")
+    for s in g["sections"]:
+        print(f"    {s['name']:8} rva {s['rva']:#7x}  size {s['vsize']:6}  entropy {s['entropy']:.2f}")
+    print(f"    bytes at the real entry: {pefile.PE(path).get_data(rva_of_interest, 12).hex(' ')}")
+
+
+LESSONS = [
+    ("L1", "the code section is xored with a key. a new section (.pk) holds a stub that decrypts it, then jumps back.",
+     "where does the packed file start running?", ["at the original entry point", "inside .pk", "inside .text"], 2),
+    ("L2", "same, but the stub first asks windows whether a debugger is attached, and quits if so.",
+     "a debugger-based unpacker runs this sample. what does it see?", ["decrypted code", "a program that quits early", "nothing different"], 2),
+    ("L3", "same as L1, and the kernel32 imports are gone from the file. the stub finds them by hash at runtime.",
+     "you dumped the code perfectly but the dump does not run. why?", ["the import table is missing entries", "the key is wrong", "entropy is too high"], 1),
+    ("L4", "a second encryption pass, and the first instructions are moved out of .text into .pk.",
+     "your dump has the correct entry point. what is sitting there?", ["the original instructions", "a jmp into the packer section", "zeros"], 2),
+    ("L5", "process hollowing: the file starts a suspended copy of itself, swaps in the decrypted program, resumes it, exits.",
+     "you attach to the process you launched. what do you dump?", ["the real program", "the loader, the wrong process", "the windows kernel"], 2),
+]
+
+
+def cmd_learn(a):
+    progs = programs(); src = progs["hello"]
+    import pefile
+    oep = pefile.PE(src).OPTIONAL_HEADER.AddressOfEntryPoint
+    picked = [x for x in LESSONS if a.level is None or x[0] == f"L{a.level}"]
+    if not picked:
+        die("levels are 1 to 5")
+    score = 0
+    print("\nbefore packing: hello.exe"); show(src, oep)
+    for layer, story, question, choices, answer in picked:
+        print(f"\n{layer} // {story}\n")
+        with tempfile.TemporaryDirectory(prefix="pl-") as work:
+            dst = os.path.join(work, "hello.exe")
+            pack(src, dst, layer, ["-h"] if layer == "L5" else None)
+            show(dst, oep)
+        print(f"\n  {question}")
+        for i, c in enumerate(choices, 1):
+            print(f"    {i}. {c}")
+        got = input("  your guess: ").strip()
+        score += got == str(answer)
+        print(f"  {'yes.' if got == str(answer) else 'no.'} it is {answer}: {choices[answer - 1]}.")
+    print(f"\n{score}/{len(picked)}. next: ./packerlab exam --quick -- upx -d {{in}} -o {{out}}")
+
+
+def cmd_doctor(a):
+    import importlib.util
+    if a.fix:
+        for step in (["make", "-C", os.path.join(ROOT, "src")], ["bash", os.path.join(ROOT, "corpus/build.sh")]):
+            if subprocess.run(step).returncode:
+                die("build failed, see above")
+    venv = "python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    checks = [("pefile", importlib.util.find_spec("pefile"), venv, True),
+              ("capstone", importlib.util.find_spec("capstone"), venv, True),
+              ("gcc", shutil.which("gcc"), "install gcc", True),
+              ("make", shutil.which("make"), "install make", True),
+              ("mingw (i686)", shutil.which("i686-w64-mingw32-gcc"), "install mingw-w64 (pacman -S mingw-w64-gcc / apt install mingw-w64)", True),
+              ("packer built", os.path.exists(PACKER), "./packerlab doctor --fix", True),
+              ("programs built", glob.glob(os.path.join(ROOT, "corpus/build/*.exe")), "./packerlab doctor --fix", True),
+              ("wine", shutil.which("wine"), "optional: lets `why` check the sample still runs", False),
+              ("upx", shutil.which("upx"), "optional: a known packer to compare against", False)]
+    bad = 0
+    for name, ok, hint, needed in checks:
+        print(f"  {'ok ' if ok else '-- '} {name:16}{'' if ok else hint}")
+        bad += needed and not ok
+    print(f"\n{bad} thing(s) to fix." if bad else "\ngood to go. next: ./packerlab learn")
+    return 1 if bad else 0
+
+
+def menu():
+    print("\npackerlab // your unpacker says it failed. let's find out why.\n")
+    print("  1  learn    watch a program get packed, layer by layer\n  2  exam     report card for your unpacker\n"
+          "  3  why      autopsy one failed run\n  4  make     packed samples for a gui / windows unpacker\n"
+          "  5  doctor   check this machine\n  q  quit\n")
+    pick = input("> ").strip().lower()
+    if pick in ("1", "learn"):
+        return ["learn"]
+    if pick in ("2", "exam", "3", "why"):
+        why = pick in ("3", "why")
+        head = ["why", input("layer (L1-L4): ").strip(), input("program (hello, compute, files, tls, res, gui): ").strip()] if why else ["exam"]
+        print("how do i call your unpacker? use {in} and {out}. enter for the upx example.")
+        line = input("> ").strip() or "upx -d {in} -o {out}"
+        import shlex
+        return head + ["--"] + shlex.split(line)
+    if pick in ("4", "make"):
+        return ["make", input("folder for the samples: ").strip() or "samples"]
+    if pick in ("5", "doctor"):
+        return ["doctor"]
+    return None
+
+
+def main(argv):
+    if not argv:
+        argv = menu()
+        if not argv:
+            return 0
+    tool = []
+    if "--" in argv:
+        i = argv.index("--"); argv, tool = argv[:i], argv[i + 1:]
+    ap = argparse.ArgumentParser(prog="packerlab", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("doctor"); p.add_argument("--fix", action="store_true"); p.set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("learn"); p.add_argument("level", nargs="?", type=int); p.set_defaults(fn=cmd_learn)
+    p = sub.add_parser("exam"); p.add_argument("--quick", action="store_true"); p.add_argument("--json"); p.add_argument("--timeout", type=int, default=300); p.set_defaults(fn=cmd_exam)
+    p = sub.add_parser("why"); p.add_argument("layer"); p.add_argument("program"); p.add_argument("--timeout", type=int, default=300); p.set_defaults(fn=cmd_why)
+    p = sub.add_parser("make"); p.add_argument("dir"); p.set_defaults(fn=cmd_make)
+    p = sub.add_parser("grade"); p.add_argument("dir"); p.set_defaults(fn=cmd_grade)
+    a = ap.parse_args(argv); a.tool = tool
+    return a.fn(a) or 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nbye.")
