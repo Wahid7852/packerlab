@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="l5-") as tmp:
         info = json.loads(r.stdout); assert info["hollow"] is True, info
 
         cwd = tempfile.mkdtemp(dir=tmp)
-        rc, out = run_wine(dst, cwd)
+        rc, out = run_wine(dst, cwd, expect=want_out)
         stages = beacon(cwd)
         assert stages == [0, 2, 3, 4], f"{name}: stages {stages}"
         assert (rc, out) == (want_rc, want_out), f"{name}: child behaviour differs, rc {rc} out {out!r} want {want_rc} {want_out!r}"

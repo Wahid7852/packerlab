@@ -3,7 +3,7 @@
 
 mode of every run here is dynamic-wine: a smoke test, never a final result.
 """
-import glob, json, os, shutil, subprocess, sys, tempfile
+import glob, json, os, shutil, subprocess, sys, tempfile, time
 import pefile
 sys.path.insert(0, os.path.dirname(__file__))
 from groundtruth import extract
@@ -19,21 +19,31 @@ def pack(src, dst, key="5a3c91e7"):
     return r
 
 
-def wine(args, cwd, timeout=300):
-    """output goes to a file, not a pipe: wine's background services inherit a pipe and hold it open long after the program exits"""
+def wine(args, cwd, timeout=300, until=None):
+    """output goes to a file, not a pipe: wine's background services inherit a pipe and hold it open long after the program exits.
+    until(stdout): for a hollowing loader, which exits before its child has printed, keep reading until this is true."""
     with tempfile.TemporaryFile() as f:
         r = subprocess.run(["wine", *args], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.DEVNULL, timeout=timeout, cwd=cwd, env=ENV)
-        f.seek(0)
-        r.stdout = f.read().decode(errors="replace").replace("\r\n", "\n")
-    return r
+        end = time.time() + 30
+        while True:
+            f.seek(0)
+            r.stdout = f.read().decode(errors="replace").replace("\r\n", "\n")
+            if until is None or until(r.stdout) or time.time() > end:
+                return r
+            time.sleep(0.2)
 
 
-def run_wine(exe, cwd):
-    r = wine([exe], cwd)
-    out = r.stdout
-    side = os.path.join(cwd, "out.txt")
-    if os.path.exists(side):  # gui.exe writes its result here
-        out += open(side).read(); os.remove(side)
+def run_wine(exe, cwd, expect=None):
+    """expect: the output to wait for, when the printing process outlives the one we launched"""
+    side = os.path.join(cwd, "out.txt")  # gui.exe writes its result here
+
+    def seen(out):
+        return out + (open(side).read() if os.path.exists(side) else "")
+
+    r = wine([exe], cwd, until=None if expect is None else lambda o: seen(o) == expect)
+    out = seen(r.stdout)
+    if os.path.exists(side):
+        os.remove(side)
     return r.returncode, out
 
 
