@@ -12,7 +12,7 @@ def pick(dumps, base):
     exes = [d.replace("\\", "/") for d in dumps if d.lower().endswith(".exe")]  # raw.json is written on Windows
     return max(exes, key=lambda d: os.path.getsize(os.path.join(base, d))) if exes else None
 
-THIRD_PARTY = ("UPX", "MPRESS")
+THIRD_PARTY = ("UPX", "MPRESS", "PETITE")
 
 def stages_of(r):
     """None for a packer that writes no beacons, so an empty list is not read as `the sample never got there`"""

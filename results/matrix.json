@@ -30,6 +30,9 @@
   "MPRESS": {
    "kind": "known"
   },
+  "PETITE": {
+   "kind": "known"
+  },
   "UPX": {
    "kind": "known"
   }
@@ -6583,6 +6586,402 @@
     "oep_rva": 5216
    },
    "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 62 in 19 runs, 3 tls callbacks skipped",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.9778,
+    "imports_dump": 50,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 70 in 19 runs, 3 tls callbacks skipped",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.9811,
+    "imports_dump": 58,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 68 in 19 runs, 3 tls callbacks skipped",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 0.9804,
+    "imports_dump": 56,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 46 in 9 runs, 3 tls callbacks skipped",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.9783,
+    "imports_dump": 46,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 66 in 19 runs, 3 tls callbacks skipped",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.9796,
+    "imports_dump": 54,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "imports rebuilt 62 in 19 runs, 4 tls callbacks skipped",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 0.9778,
+    "imports_dump": 50,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "oepdump",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "compute.exe",
+   "score": {
+    "dump_oep_rva": 10652,
+    "imports": 0.0,
+    "imports_dump": 9,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 10798,
+    "imports": 0.2453,
+    "imports_dump": 18,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 10781,
+    "imports": 0.0,
+    "imports_dump": 9,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 10469,
+    "imports": 0.3043,
+    "imports_dump": 19,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 10617,
+    "imports": 0.0,
+    "imports_dump": 9,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 10568,
+    "imports": 0.4444,
+    "imports_dump": 25,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 0,
+   "stages": [],
+   "tool": "pe-sieve",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "compute.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "files.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "gui.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "hello.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "res.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
+  },
+  {
+   "host": "DESKTOP-HF146QI",
+   "layer": "PETITE",
+   "mode": "live",
+   "note": "",
+   "program": "tls.exe",
+   "score": null,
+   "seconds": 0,
+   "stages": [],
+   "tool": "mal_unpack",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "no-dump"
   }
  ],
  "schema": 1
