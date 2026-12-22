@@ -92,7 +92,7 @@ Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only 
 | Layer | Box on the site | Technique |
 |---|---|---|
 | L1 | scrambled | XOR `.text`, stub decrypts and jumps to the original entry point |
-| L2 | hides if watched | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits) |
+| L2 | hides if watched | L1 + anti-debug (`PEB.BeingDebugged`, `NtGlobalFlag` heap-debug bits). `packer -k` also asks the kernel |
 | L3 | hidden powers | L1 + API hashing, `kernel32` import descriptor deleted and resolved by hash |
 | L4 | missing first page | L1 + second decrypt layer and stolen entry bytes |
 | L5 | borrowed costume | process hollowing (live Windows only, not part of `exam`) |
@@ -107,9 +107,11 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
 
 `results/detection/` has YARA rules for the stub and for a writable and executable entry section, plus two Sigma rules for the L5 hollowing. The YARA rules match every packed sample and 24 of 24 live pe-sieve dumps, with no hits on 735 unrelated 32-bit binaries (`tools/test_yara.py`). The Sigma rules were run against a real Sysmon log of all 30 L1 to L5 samples (`tools/test_sigma.py`): Sysmon's own "image is replaced" event fired on 6 of 6 hollowed programs and on nothing else. That log is one short run on a clean Windows Sandbox, so it says little about noise on a busy machine.
 
+The same programs were held open in a sandbox while its whole memory was saved, and Volatility 3 was run on the image (`results/detection/volatility_l1_l5.json`). `malfind`, `hollowprocesses` and `ldrmodules` each name the 6 hollowed programs. None of them says anything about the other 27 packed programs, which decrypt in place inside their own file's memory. The YARA stub rule finds those: 24 of 24 for L1 to L4. `malfind` also flagged PowerShell, a known false alarm.
+
 ## Limits
 
-- x86 only.
+- The packers are x86 only. `oepdump` also has a 64-bit build (`oepdump64`), checked live on 6 UPX and 5 MPRESS programs of our own: start and code exact, 98% of the imports.
 - pe-sieve (and mal_unpack, built on it) is a detector and dumper, not an entry point finder. It recovers the code; its `oep-unrecovered` rows are outside what it sets out to do.
 - These packers are much simpler than commercial protectors. Results describe the techniques here and nothing else.
 - `oepdump` was developed against these samples, so 47 of 47 is not a claim about other packers. All three outside packers beat it on first contact:
@@ -119,8 +121,9 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
 
   Each was fixed with a general rule, not a check for that packer, but none of them is an unseen test now.
 - Our own programs hid a bug from us. They all carry the `NX_COMPAT` flag, and without it Windows lets a program run code from any page, which blinded the dumper completely. Real malware showed it, not our tests. `tools/test_oepdump.py` now runs every packer without the flag too.
-- On 71 real packed malware samples (Windows Sandbox, no network, none of them stored here) `oepdump` unpacked 7 of the 54 that are 32-bit: PECompact 5 of 5, MPRESS 2 of 2, Themida 0 of 21. The five PECompact files are the same program, so that is three different programs. `pe-sieve` unpacked none of them by the same rule. Real samples have no known original, so "unpacked" there means readable compiled code, a working import list and a sane entry point, checked by hand. The dumper was fixed while looking at these samples, so this is not a blind test either.
-- Themida wins: its own engine unpacks and runs, then the program never starts while a debugger is attached. 64-bit programs (17 of the 71) and .NET programs (9) are out of reach for this dumper.
+- On 71 real packed malware samples (Windows Sandbox, no network, none of them stored here), `oepdump` found the true start of 8: PECompact 5, MPRESS 2, Themida 1. The five PECompact files are the same program, so that is four different programs. Real samples have no known original, so this means readable compiled code, a working import list and a start that looks like one when read by hand. The dumper was fixed while looking at these samples, so this is not a blind test.
+- Getting readable code back without the start is easier. `oepdump` did that for 28 of the 71 with its two modes together (Themida 19 of 36), `pe-sieve` for 20 (Themida 16). An earlier version of this page said `pe-sieve` unpacked none. That rule asked for an import list inside the dump, and `pe-sieve` writes the names to a separate file, so the rule was unfair to it.
+- Themida notices the debugger. Seven stalled samples were rerun: all seven stay packed under a bare debugger with none of our tricks, and six of them unpack when nothing is attached. The five we asked for their window text all showed a message box saying a debugger was found, even with every debugger question that goes through ntdll answered "no". `oepdump -w` attaches no debugger and waits for the code to appear. It cannot tell where the program starts. .NET programs have no native code for the dumper to catch.
 
 ## Tests
 
