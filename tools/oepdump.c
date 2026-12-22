@@ -26,6 +26,7 @@ struct P {
     DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
     DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
     DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed, nload;
+    unsigned char npb, fhdr[PG]; int plain;     /* first byte of NtProtectVirtualMemory once it holds our int3; first page of the image's own file */
 };
 static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
 #define hp cur->h
@@ -151,6 +152,38 @@ static void patch_peb(HANDLE th, void *tls_base) {
     if (rd(peb + 0x68, &ngf, 4)) { ngf &= ~0x70u; WriteProcessMemory(hp, (void *)(peb + 0x68), &ngf, 4, 0); }
 }
 
+/* A program can call VirtualProtect on its own code (Petite does, before unpacking into it), which would take our page guards off and hide every
+ * write after it. So NtProtectVirtualMemory gets an int3 and calls that touch watched pages are answered here: remember the protection the
+ * program asked for, keep ours on the page, report success. Other calls run for real, stepped over the int3.
+ * ponytail: our own ntdll address is used for the target's (same base for every process of one boot), direct syscalls are not seen, and one
+ * thread at a time is stepped. */
+static DWORD npvm, step_tid;
+
+static void watch_protect(void) { if (npvm && !cur->npb && rd(npvm, &cur->npb, 1)) poke(npvm, 0xCC); }
+
+static void on_protect(DWORD tid) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c; DWORD a[6], b = 0, n = 0, old = 0, x;   /* a: return, process, *base, *size, new, *old */
+    if (!t) return;
+    c.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
+    if (!GetThreadContext(t, &c)) { CloseHandle(t); return; }
+    int ours = 0; DWORD lo = 0, hi = 0;
+    if (rd(c.Esp, a, sizeof a) && a[1] == 0xffffffffu && rd(a[2], &b, 4) && rd(a[3], &n, 4) && n && n <= 0x10000000u && b <= 0x7fff0000u) {
+        lo = b & ~(PG - 1); hi = (b + n + PG - 1) & ~(PG - 1);
+        for (DWORD p = lo; p < hi; p += PG) if (in_tracked(p)) { ours = 1; break; }
+    }
+    if (ours) {
+        for (DWORD p = lo; p < hi; p += PG) {
+            DWORD was = PAGE_NOACCESS;
+            if (in_tracked(p)) { was = orig[(p - base) / PG]; orig[(p - base) / PG] = a[4]; }
+            else VirtualProtectEx(hp, (void *)(DWORD_PTR)p, PG, a[4], &was);
+            if (p == lo) old = was;
+        }
+        x = hi - lo; WriteProcessMemory(hp, (void *)(DWORD_PTR)a[5], &old, 4, 0); WriteProcessMemory(hp, (void *)(DWORD_PTR)a[2], &lo, 4, 0); WriteProcessMemory(hp, (void *)(DWORD_PTR)a[3], &x, 4, 0);
+        c.Eax = 0; c.Eip = a[0]; c.Esp += 24;
+    } else { poke(npvm, cur->npb); c.Eip = npvm; c.EFlags |= 0x100; step_tid = tid; }
+    SetThreadContext(t, &c); CloseHandle(t);
+}
+
 /* track every executable section of the main image. returns pages tracked. written=1 for a hollowed child: its code was written by the parent already. */
 static int arm(int written) {
     unsigned char hdr[PG]; if (!rd(base, hdr, PG)) return -1;
@@ -171,6 +204,16 @@ static int arm(int written) {
     return n;
 }
 
+/* A child is only worth watching when its image was replaced after it was created (hollowing). An ordinary child (cmd.exe, a helper) still has
+ * the headers of its own file, and its first instruction is not anybody's OEP: real malware starts those all the time.
+ * ponytail: headers only, a payload written under untouched headers would pass for an ordinary child. */
+static int replaced(void) {
+    unsigned char m[PG]; IMAGE_NT_HEADERS32 *a = nt_of(cur->fhdr, PG), *b;
+    if (!rd(base, m, PG) || !(b = nt_of(m, PG))) return 0;   /* also a 64-bit child */
+    return !a || memcmp(&a->FileHeader, &b->FileHeader, sizeof a->FileHeader) || a->OptionalHeader.AddressOfEntryPoint != b->OptionalHeader.AddressOfEntryPoint
+        || a->OptionalHeader.SizeOfImage != b->OptionalHeader.SizeOfImage;
+}
+static void arm_child(void) { cur->pending = 0; if (replaced()) cur->armed = arm(1); else cur->plain = 1; }
 
 /* ---- import rebuild: find IAT runs by address, name them from the loaded DLLs' export tables ----
  * The packer may have hidden the import table (L3 deletes a descriptor), but the program still calls through IAT slots
@@ -282,6 +325,36 @@ typedef struct { DWORD rva; int cnt, mod; } Run;
 /* ucrtbase exports an _o_<name> twin for every API-set function (api-ms-win-crt-*.dll!calloc lands on ucrtbase!_o_calloc). Report the name the program imported. */
 static const char *iname(const Exp *x) { return x->name && !strncmp(x->name, "_o_", 3) && !_stricmp(mods[x->mod].name, "ucrtbase.dll") ? x->name + 3 : x->name; }
 
+/* A packer can point an IAT slot at a trampoline of its own that ends up in the real function (Petite: push x; rol [esp], n; ret). Walk it: only
+ * push imm32, rotate/add/sub/xor on [esp], jmp rel32, nop and ret are understood, anything else means it is not one. Returns the target or 0.
+ * `jmp [slot]` is left out on purpose: that is a compiler's ordinary import stub, a pointer to one is not an IAT slot. */
+static DWORD follow(const unsigned char *m, DWORD size, DWORD v) {
+    static DWORD_PTR rlo, rhi; static int rok; DWORD top = 0, im; int have = 0;
+    for (int i = 0; i < 16; i++) {
+        unsigned char b[8];
+        if (v >= base && v - base < size && size - (v - base) >= 8) memcpy(b, m + (v - base), 8);
+        else {
+            if (v < 0x10000) return 0;
+            if (v < rlo || v >= rhi) {   /* outside the image: private executable memory only, one region remembered */
+                MEMORY_BASIC_INFORMATION q; if (!VirtualQueryEx(hp, (void *)(DWORD_PTR)v, &q, sizeof q)) return 0;
+                rlo = (DWORD_PTR)q.BaseAddress; rhi = rlo + q.RegionSize; rok = q.State == MEM_COMMIT && q.Type == MEM_PRIVATE && (q.Protect & 0xF0);
+            }
+            if (!rok || !rd(v, b, 8)) return 0;
+        }
+        if (b[0] == 0x90) v++;
+        else if (b[0] == 0x68) { memcpy(&top, b + 1, 4); have = 1; v += 5; }
+        else if (b[0] == 0xE9) { memcpy(&im, b + 1, 4); v += 5 + im; if (lookup(v, &(int){0})) return v; }
+        else if (have && b[0] == 0xC1 && (b[1] == 0x04 || b[1] == 0x0C) && b[2] == 0x24) {
+            int n = b[3] & 31; if (b[1] == 0x0C) n = (32 - n) & 31;
+            if (n) top = top << n | top >> (32 - n);
+            v += 4;
+        } else if (have && b[0] == 0x81 && b[2] == 0x24 && (b[1] == 0x04 || b[1] == 0x2C || b[1] == 0x34)) {
+            memcpy(&im, b + 3, 4); top = b[1] == 0x04 ? top + im : b[1] == 0x2C ? top - im : top ^ im; v += 7;
+        } else return have && b[0] == 0xC3 && lookup(top, &(int){0}) ? top : 0;
+    }
+    return 0;
+}
+
 /* returns the new image (realloc'd, bigger) and updates *size, or the input unchanged if nothing found. m is a full in-memory image copy. */
 static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, int *nrun) {
     *nimp = *nrun = 0;
@@ -291,6 +364,10 @@ static unsigned char *rebuild_imports(unsigned char *m, DWORD *size, int *nimp, 
     qsort(ex, nex, sizeof *ex, cmp_exp);
     IMAGE_NT_HEADERS32 *nt = nt_of(m, *size); if (!nt) return m; IMAGE_SECTION_HEADER *sh = IMAGE_FIRST_SECTION(nt);
     int ns = nt->FileHeader.NumberOfSections; DWORD simg0 = *size;
+    for (int si = 0; si < ns; si++) {
+        DWORD lo = sh[si].VirtualAddress, hi = lo + (sh[si].Misc.VirtualSize ? sh[si].Misc.VirtualSize : sh[si].SizeOfRawData), t; if (hi > simg0) hi = simg0;
+        for (DWORD a = lo; a + 4 <= hi; a += 4) { DWORD v = *(DWORD *)(m + a); if (!lookup(v, &(int){0}) && (t = follow(m, simg0, v))) *(DWORD *)(m + a) = t; }
+    }
     Run *runs = calloc(4096, sizeof *runs); int nr = 0; if (!runs) return m;
     for (int si = 0; si < ns; si++) {
         int code = (sh[si].Characteristics & IMAGE_SCN_MEM_EXECUTE) != 0;   /* scanned too: UPX keeps the IAT in an executable section */
@@ -398,6 +475,7 @@ int main(int argc, char **argv) {
     STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; DEBUG_EVENT e;
     /* DEBUG_PROCESS, not ONLY_THIS: an L5 loader hands off to a child process and exits, and the OEP event is in the child */
     if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
+    npvm = (DWORD)(DWORD_PTR)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtProtectVirtualMemory");
     ps[0].pid = pi.dwProcessId; CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
     DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, exitcode = -1, root_gone = 0; DWORD_PTR oep = 0;
     while (!hit) {
@@ -405,26 +483,34 @@ int main(int argc, char **argv) {
         if ((int)left <= 0 || !WaitForDebugEvent(&e, left)) break;
         nevt++; DWORD cont = DBG_CONTINUE;
         if (nps > 0 && e.dwProcessId == ps[0].pid) cur = &ps[0]; else if (nps > 1 && e.dwProcessId == ps[1].pid) cur = &ps[1];
+        else if (nps > 0 && e.dwDebugEventCode != CREATE_PROCESS_DEBUG_EVENT) {   /* a process we do not watch: let it run */
+            if (e.dwDebugEventCode == EXCEPTION_DEBUG_EVENT && e.u.Exception.ExceptionRecord.ExceptionCode != EXCEPTION_BREAKPOINT) cont = DBG_EXCEPTION_NOT_HANDLED;
+            if (e.dwDebugEventCode == LOAD_DLL_DEBUG_EVENT && e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
+            ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont); continue;
+        }
         switch (e.dwDebugEventCode) {
         case CREATE_PROCESS_DEBUG_EVENT:
+            if (nps == 2 && ps[1].plain) { cur = &ps[1]; memset(cur, 0, sizeof *cur); ntls = -1; nps = 1; }   /* the last child was an ordinary one, watch this one instead */
             if (nps < 2) {
-                cur = &ps[nps]; cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
+                cur = &ps[nps]; DWORD got; if (e.u.CreateProcessInfo.hFile) ReadFile(e.u.CreateProcessInfo.hFile, cur->fhdr, PG, &got, 0); cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
                 patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
                 if (nps == 0) watch_ep();                    /* before arm(), which makes the page unreadable */
                 if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint or second DLL load */
-                nps++;
+                watch_protect(); nps++;
             }
             if (e.u.CreateProcessInfo.hFile) CloseHandle(e.u.CreateProcessInfo.hFile);
             break;
         case EXCEPTION_DEBUG_EVENT: {
             EXCEPTION_RECORD *r = &e.u.Exception.ExceptionRecord;
             cont = DBG_EXCEPTION_NOT_HANDLED;
+            if (r->ExceptionCode == EXCEPTION_BREAKPOINT && cur->npb && (DWORD_PTR)r->ExceptionAddress == npvm) { on_protect(e.dwThreadId); cont = DBG_CONTINUE; break; }
+            if (r->ExceptionCode == EXCEPTION_SINGLE_STEP && step_tid == e.dwThreadId) { step_tid = 0; poke(npvm, 0xCC); cont = DBG_CONTINUE; break; }
             if (r->ExceptionCode == EXCEPTION_BREAKPOINT && cur == &ps[0] && ep_va && !ep_regs[3] && (DWORD_PTR)r->ExceptionAddress == ep_va) {
                 caught_ep(e.dwThreadId); cont = DBG_CONTINUE; break;
             }
             if (r->ExceptionCode == EXCEPTION_BREAKPOINT && !cur->bp_seen) {   /* the loader's own initial int3 */
                 cur->bp_seen = 1; cont = DBG_CONTINUE;
-                if (cur->pending) { cur->pending = 0; cur->armed = arm(1); }  /* hollowed child: image is in place, loader init done, nothing of it has run */
+                if (cur->pending) arm_child();  /* hollowed child: image is in place, loader init done, nothing of it has run */
                 break;
             }
             if (incb && !(r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2 && in_tracked(r->ExceptionInformation[1]))) {
@@ -453,13 +539,15 @@ int main(int argc, char **argv) {
         }
         case EXIT_PROCESS_DEBUG_EVENT:
             exitcode = (int)e.u.ExitProcess.dwExitCode;
-            if (cur == &ps[0] && nps > 1 && !root_gone) { root_gone = 1; break; }   /* the L5 loader exits right after handoff, the child is the target */
+            if (cur == &ps[1] && cur->plain) break;
+            if (cur == &ps[0] && nps > 1 && !ps[1].plain && !root_gone) { root_gone = 1; break; }   /* the L5 loader exits right after handoff, the child is the target */
             goto out;
         case LOAD_DLL_DEBUG_EVENT:
             if (nmodbase < 64) modbase[nmodbase++] = (DWORD)(DWORD_PTR)e.u.LoadDll.lpBaseOfDll;
             /* hollowed child, real Windows: PEB.BeingDebugged is cleared so there is no initial int3. The first DLL after ntdll (mapped at process
              * creation) is loaded by the child's own loader init, which only runs after the parent resumed it, i.e. after the image was written. */
-            if (cur->pending && ++cur->nload == 2) { cur->pending = 0; cur->armed = arm(1); }
+            watch_protect();
+            if (cur->pending && ++cur->nload == 2) arm_child();
             if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
             break;
         }
