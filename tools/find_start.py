@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Find where a program starts in a dump that lost its entry point (oepdump -w, pe-sieve). Static, never runs anything.
-Usage: python -I tools/find_start.py <dump.exe>...     Prints one JSON line per file. how = none or ambiguous means no answer, not a guess.
+Usage: python -I tools/find_start.py [--fix] <dump.exe>...     Prints one JSON line per file. how = none or ambiguous means no answer, not a guess.
+--fix writes the start into the dump's header when the header says something else. Use it on oepdump's debugger dumps too: the debugger only traps pages
+it saw being written, so a start on a page the packer's stub also runs from slips past and a later function is reported (6 of 20 blind samples).
 
 Compilers put the same few instructions at the start of every program they build. Each rule below also checks where those instructions lead, so a
 match is not only a byte pattern:
@@ -74,9 +76,19 @@ def find(path):
     return r
 
 
+def fix(path, start):   # returns the entry point the header had before
+    with open(path, "r+b") as f:
+        f.seek(0x3C); at = struct.unpack("<I", f.read(4))[0] + 40; f.seek(at); was = struct.unpack("<I", f.read(4))[0]
+        if was != start: f.seek(at); f.write(struct.pack("<I", start))
+    return was
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 2: sys.exit(__doc__)
-    for p in sys.argv[1:]:
-        try: r = find(p)
+    args = [a for a in sys.argv[1:] if a != "--fix"]
+    if not args: sys.exit(__doc__)
+    for p in args:
+        try:
+            r = find(p)
+            if "--fix" in sys.argv and "start_rva" in r: was = fix(p, r["start_rva"]); r.update(entry_was=was, fixed=was != r["start_rva"])
         except Exception as e: r = {"how": "none", "error": type(e).__name__}
         print(json.dumps({"file": p, **r}))

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Start finder: exact on our own programs, and one planted example plus one near miss for every other compiler rule. Run: .venv/bin/python tools/test_find_start.py"""
-import glob, os, random, struct, sys, tempfile
+import glob, os, random, shutil, struct, sys, tempfile
 import pefile
 sys.path.insert(0, os.path.dirname(__file__))
-from find_start import find
+from find_start import find, fix
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 n = 0
 for f in sorted(glob.glob(ROOT + "/corpus/build/*.exe") + glob.glob(ROOT + "/corpus/build64/*.exe")):
@@ -50,4 +50,8 @@ for name, arch, good, bad in (
 r = planted(32, {0x1100: msvc32, 0x1200: cookie32, 0x1600: rel(b"\xE8", 0x1600, 0x1200) + rel(b"\xE9", 0x1605, 0x1300)}); assert r["how"] == "ambiguous" and "start_rva" not in r, r
 rnd = random.Random(1)
 for a in (32, 64): r = planted(a, {0x1000: rnd.randbytes(6000)}); assert r["how"] == "none", r
-print(f"ok find_start: exact on {n} programs, every rule finds its planted start and refuses the near miss, two candidates give no answer")
+with tempfile.TemporaryDirectory() as d:   # --fix: a dump whose header points past the start gets the right one back, byte for byte
+    for a in ("build", "build64"):
+        src, t = f"{ROOT}/corpus/{a}/hello.exe", d + "/x.exe"; shutil.copy(src, t); ep = find(src)["start_rva"]
+        assert fix(t, ep + 0x40) == ep and find(t)["start_rva"] == ep and fix(t, ep) == ep + 0x40 and open(t, "rb").read() == open(src, "rb").read()
+print(f"ok find_start: exact on {n} programs, --fix repairs a late entry point, every rule finds its planted start and refuses the near miss, two candidates give no answer")
