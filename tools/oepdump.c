@@ -26,7 +26,7 @@ struct P {
     DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
     DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
     DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed, nload;
-    unsigned char npb, fhdr[PG]; int plain;     /* first byte of NtProtectVirtualMemory once it holds our int3; first page of the image's own file */
+    unsigned char npb, fhdr[PG]; int plain; DWORD npnum;   /* NtProtectVirtualMemory holds our int3, and its system call number; first page of the image's own file */
 };
 static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
 #define hp cur->h
@@ -164,13 +164,13 @@ static void patch_peb(HANDLE th, void *tls_base) {
 
 /* A program can call VirtualProtect on its own code (Petite does, before unpacking into it), which would take our page guards off and hide every
  * write after it. So NtProtectVirtualMemory gets an int3 and calls that touch watched pages are answered here: remember the protection the
- * program asked for, keep ours on the page, report success. Other calls run for real, stepped over the int3. So do calls made from inside ntdll:
+ * program asked for, keep ours on the page, report success. Other calls run for real: the int3 sits on the stub's `mov eax, number`, which is done here instead. So do calls made from inside ntdll:
  * that is the loader filling in imports, and its writes are not the packer's (MPRESS has its entry point and import table on one page).
- * ponytail: our own ntdll address is used for the target's (same base for every process of one boot), direct syscalls are not seen, and one
- * thread at a time is stepped. */
-static DWORD npvm, step_tid, ntlo, nthi;
+ * ponytail: our own ntdll address is used for the target's (same base for every process of one boot), direct syscalls are not seen, and a
+ * stub that starts with anything else (hooked by an antivirus) is left alone. */
+static DWORD npvm, ntlo, nthi;
 
-static void watch_protect(void) { if (npvm && !cur->npb && rd(npvm, &cur->npb, 1)) poke(npvm, 0xCC); }
+static void watch_protect(void) { unsigned char b[5]; if (npvm && !cur->npb && rd(npvm, b, 5) && b[0] == 0xB8) { memcpy(&cur->npnum, b + 1, 4); cur->npb = 1; poke(npvm, 0xCC); } }
 
 static void on_protect(DWORD tid) {
     HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c; DWORD a[6], b = 0, n = 0, old = 0, x;   /* a: return, process, *base, *size, new, *old */
@@ -191,7 +191,7 @@ static void on_protect(DWORD tid) {
         }
         x = hi - lo; WriteProcessMemory(hp, (void *)(DWORD_PTR)a[5], &old, 4, 0); WriteProcessMemory(hp, (void *)(DWORD_PTR)a[2], &lo, 4, 0); WriteProcessMemory(hp, (void *)(DWORD_PTR)a[3], &x, 4, 0);
         c.Eax = 0; c.Eip = a[0]; c.Esp += 24;
-    } else { poke(npvm, cur->npb); c.Eip = npvm; c.EFlags |= 0x100; step_tid = tid; }
+    } else { c.Eax = cur->npnum; c.Eip = npvm + 5; }
     SetThreadContext(t, &c); CloseHandle(t);
 }
 
@@ -516,7 +516,6 @@ int main(int argc, char **argv) {
             EXCEPTION_RECORD *r = &e.u.Exception.ExceptionRecord;
             cont = DBG_EXCEPTION_NOT_HANDLED;
             if (r->ExceptionCode == EXCEPTION_BREAKPOINT && cur->npb && (DWORD_PTR)r->ExceptionAddress == npvm) { on_protect(e.dwThreadId); cont = DBG_CONTINUE; break; }
-            if (r->ExceptionCode == EXCEPTION_SINGLE_STEP && step_tid == e.dwThreadId) { step_tid = 0; poke(npvm, 0xCC); cont = DBG_CONTINUE; break; }
             if (r->ExceptionCode == EXCEPTION_BREAKPOINT && cur == &ps[0] && ep_va && !ep_regs[3] && (DWORD_PTR)r->ExceptionAddress == ep_va) {
                 caught_ep(e.dwThreadId); cont = DBG_CONTINUE; break;
             }
@@ -552,7 +551,7 @@ int main(int argc, char **argv) {
         }
         case EXIT_PROCESS_DEBUG_EVENT:
             exitcode = (int)e.u.ExitProcess.dwExitCode;
-            if (cur == &ps[1] && cur->plain) break;
+            if (cur == &ps[1] && (cur->plain || cur->pending) && !root_gone) { cur->plain = 1; cur->pending = 0; break; }   /* gone before it was worth watching */
             if (cur == &ps[0] && nps > 1 && !ps[1].plain && !root_gone) { root_gone = 1; break; }   /* the L5 loader exits right after handoff, the child is the target */
             goto out;
         case LOAD_DLL_DEBUG_EVENT:
