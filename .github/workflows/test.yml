@@ -27,6 +27,6 @@ jobs:
       - name: tests
         run: |
           # oepdump is a Windows debugger: ubuntu 24.04's wine lacks what it needs, so test_oepdump runs on newer wine only
-          for t in groundtruth harness l1 l2 l3 l4 l5 cli yara sigma; do
+          for t in groundtruth harness l1 l2 l3 l4 l5 cli yara sigma find_start; do
             echo "::group::$t"; .venv/bin/python tools/test_$t.py; echo "::endgroup::"
           done
