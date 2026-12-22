@@ -22,6 +22,14 @@ SPAWN = b"""#include <windows.h>
 int main(void){STARTUPINFOA s={sizeof s};PROCESS_INFORMATION p;char c[]="cmd.exe /c exit";
 return CreateProcessA(0,c,0,0,0,0,0,0,&s,&p)&&WaitForSingleObject(p.hProcess,20000)==0?7:1;}"""
 
+# wine runs any handler, so this one only bites on real Windows: a build that leaves the handler's page closed ends in 0xC00001A5 there
+SEH = rb'''#include <windows.h>
+/* starts like PECompact: installs a handler inside the image, crashes into it, goes on */
+static volatile int ok; static int *volatile nul;
+static EXCEPTION_DISPOSITION __cdecl __attribute__((aligned(4096))) h(EXCEPTION_RECORD *r, void *f, CONTEXT *c, void *d){(void)r;(void)f;(void)d;ok=1;c->Eip+=2;return ExceptionContinueExecution;}
+int main(void){DWORD fr[2];__asm__ volatile("movl %%fs:0,%%eax; movl %%eax,(%0); movl %1,4(%0); movl %0,%%fs:0; xorl %%eax,%%eax; movl %%ecx,(%%eax); movl (%0),%%eax; movl %%eax,%%fs:0"::"r"(fr),"r"(h):"eax","memory");return ok?7:1;}
+'''
+
 
 def dump(exe, t):
     out = exe + ".dump"; r = wine([DUMPER, exe, out], tempfile.mkdtemp(dir=t))
@@ -50,7 +58,7 @@ def one(t, src, layer, fl, nx=True):
         subprocess.run([PACKER, "-b"] + fl + [src, exe, "5a3c91e7"], check=True, capture_output=True)
     if not nx: clear_nx(exe)
     j, out = dump(exe, t); s = score(src, out) if j["found"] and os.path.exists(out) else {}
-    ok = bool(s) and s["oep_ok"] and s["imports"] >= 1.0 and s["text_match"] == 1.0 and s["oep_bytes_ok"]
+    ok = bool(s) and not j["engine_only"] and s["oep_ok"] and s["imports"] >= 1.0 and s["text_match"] == 1.0 and s["oep_bytes_ok"]
     print(f"{'ok ' if ok else 'BAD'} {layer} {n:10}{'' if nx else ' no-nx'} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}", flush=True)
     return ok or (layer, n)
 
@@ -68,4 +76,8 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     assert not bad, bad
     exe = os.path.join(t, "spawn.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=SPAWN, check=True)
     j, _ = dump(exe, t); assert j["found"] == 0 and j["exit_code"] == 7, j
-print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored")
+    exe = os.path.join(t, "seh.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=SEH, check=True)
+    for nx in (True, False):
+        if not nx: clear_nx(exe)
+        j, _ = dump(exe, t); assert j["found"] == 0 and j["exit_code"] == 7, j
+print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works")

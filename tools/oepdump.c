@@ -5,6 +5,7 @@
  * start them PAGE_NOACCESS, let the first write (the unpacker) through and mark the page written, then the first
  * EXECUTE of a written page is the tail jump. That address is the OEP. Dump the live image there, entry point set to it.
  * The target runs under us as a debuggee, so PEB.BeingDebugged and the debug-heap NtGlobalFlag bits are cleared first.
+ * Written code in a later section than the first is the packer's engine and is let run; engine_only:1 in the output means nothing after it was seen.
  * TLS callbacks that live in written code (the CRT has them) run before the OEP: they are let through under a DR0 breakpoint on their return address.
  * Imports are rebuilt from the live IAT by address (see rebuild_imports), -n skips that.
  * ponytail: page granularity (a page the stub both runs from and writes to looks like a hit, not seen in this corpus),
@@ -26,7 +27,7 @@ struct P {
     DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
     DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
     DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed, nload;
-    unsigned char npb, fhdr[PG]; int plain, nodep; DWORD npnum;   /* NtProtectVirtualMemory holds our int3, and its system call number; first page of the image's own file */
+    unsigned char npb, fhdr[PG]; int plain, nodep; DWORD npnum, slo[20], shi[20]; int nsec;   /* NtProtectVirtualMemory holds our int3, and its system call number; first page of the image's own file */
 };
 static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
 #define hp cur->h
@@ -222,6 +223,7 @@ static int arm(int written) {
     for (int i = 0; i < nt->FileHeader.NumberOfSections && i < 20; i++) {
         if (!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
         DWORD lo = s[i].VirtualAddress / PG, hi = (s[i].VirtualAddress + s[i].Misc.VirtualSize + PG - 1) / PG;
+        if (hi > lo) { cur->slo[cur->nsec] = lo; cur->shi[cur->nsec++] = hi; }
         for (DWORD p = lo; p < hi && p < simg / PG; p++) {
             MEMORY_BASIC_INFORMATION m;
             if (!VirtualQueryEx(hp, (void *)(base + p * PG), &m, sizeof m)) continue;
@@ -229,6 +231,31 @@ static int arm(int written) {
         }
     }
     return n;
+}
+
+/* A program's own code is in its first executable section. Written code that starts in a later one is the packer's engine (Themida unpacks its own
+ * first), so stop watching that section and wait for the real start. Returns 1 when that was done. */
+static int engine(DWORD pg) {
+    for (int i = 1; i < cur->nsec; i++) if (pg >= cur->slo[i] && pg < cur->shi[i]) {
+        for (DWORD p = cur->slo[i]; p < cur->shi[i] && p < simg / PG; p++) if (st[p]) { protect(p, PAGE_EXECUTE_READWRITE); st[p] = UNTRACKED; }
+        return 1;
+    }
+    return 0;
+}
+
+/* Windows refuses an exception handler that sits in a page it cannot execute, and kills the program. Ours are like that while watched, and some
+ * packers start by crashing into their own handler (PECompact). So open the pages of the first few handlers before the program gets an exception.
+ * ponytail: a page opened here is no longer watched, and handlers outside the image are left alone. */
+static void open_handlers(DWORD tid) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, 0, tid); CONTEXT c; LDT_ENTRY l; DWORD at, f[2];
+    if (!t) return;
+    c.ContextFlags = CONTEXT_SEGMENTS;
+    if (GetThreadContext(t, &c) && GetThreadSelectorEntry(t, c.SegFs, &l) && rd(l.BaseLow | l.HighWord.Bytes.BaseMid << 16 | (DWORD)l.HighWord.Bytes.BaseHi << 24, &at, 4))
+        for (int i = 0; i < 8 && at != 0xffffffffu && rd(at, f, 8); i++, at = f[0]) {
+            if (in_tracked(f[1])) { DWORD p = (f[1] - (DWORD)base) / PG; protect(p, st[p] == WRITTEN ? PAGE_EXECUTE_READWRITE : orig[p]); st[p] = UNTRACKED; }
+            if (st && f[1] >= base && f[1] - base < simg) give_exec(f[1]);
+        }
+    CloseHandle(t);
 }
 
 /* A child is only worth watching when its image was replaced after it was created (hollowing). An ordinary child (cmd.exe, a helper) still has
@@ -505,7 +532,7 @@ int main(int argc, char **argv) {
     unsigned char *ntdll = (void *)GetModuleHandleA("ntdll.dll"); IMAGE_NT_HEADERS32 *nth = nt_of(ntdll, PG);
     if (nth) { ntlo = (DWORD)(DWORD_PTR)ntdll; nthi = ntlo + nth->OptionalHeader.SizeOfImage; npvm = (DWORD)(DWORD_PTR)GetProcAddress((HMODULE)ntdll, "NtProtectVirtualMemory"); }
     ps[0].pid = pi.dwProcessId; CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
-    DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, exitcode = -1, root_gone = 0; DWORD_PTR oep = 0;
+    DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, exitcode = -1, root_gone = 0, only = 0; DWORD_PTR oep = 0, eng = 0;
     while (!hit) {
         DWORD left = tmo - (GetTickCount() - t0);
         if ((int)left <= 0 || !WaitForDebugEvent(&e, left)) break;
@@ -561,7 +588,8 @@ int main(int argc, char **argv) {
                     else { hit = 1; oep = va; }                                               /* no DR support: fall back to first exec */
                 } else if (st[pg] == WRITTEN && cur == &ps[0] && frame_live(e.dwThreadId)) {      /* a later stage of the stub */
                     protect(pg, PAGE_EXECUTE_READWRITE); st[pg] = UNTRACKED;                      /* ponytail: misses an OEP sharing this page */
-                } else if (st[pg] == WRITTEN) { hit = 1; oep = va; }
+                } else if (st[pg] == WRITTEN && engine(pg)) { if (!eng) eng = va; }
+                else if (st[pg] == WRITTEN) { hit = 1; oep = va; }
                 else { protect(pg, orig[pg]); st[pg] = UNTRACKED; }                            /* original code running, stop watching it */
             } else protect(pg, PAGE_READONLY);                                                 /* read of a clean page */
             break;
@@ -580,14 +608,17 @@ int main(int argc, char **argv) {
             if (e.u.LoadDll.hFile) CloseHandle(e.u.LoadDll.hFile);
             break;
         }
-        if (!hit) ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont);
+        if (hit) break;
+        if (e.dwDebugEventCode == EXCEPTION_DEBUG_EVENT && cont == DBG_EXCEPTION_NOT_HANDLED && e.u.Exception.dwFirstChance) open_handlers(e.dwThreadId);
+        ContinueDebugEvent(e.dwProcessId, e.dwThreadId, cont);
     }
 out:;
     int child = hit && cur == &ps[1], armed = cur->armed;
     DWORD_PTR rbase = base;
+    if (!hit && eng && cur == &ps[0]) { hit = only = 1; oep = eng; }   /* the program itself never started: dump what there is, and say so */
     if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun, &nstolen); }
     for (int i = 0; i < nps; i++) if (!(i == 0 && root_gone)) TerminateProcess(ps[i].h, 0);
-    printf("{\"found\":%d,\"child\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
-           hit, child, hit ? (unsigned long)(oep - rbase) : 0ul, (unsigned long)rbase, armed, (unsigned long)nw, (unsigned long)ncb, nstolen, nimp, nrun, (unsigned long)nevt, exitcode);
+    printf("{\"found\":%d,\"engine_only\":%d,\"child\":%d,\"oep_rva\":%lu,\"base\":%lu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"events\":%lu,\"exit_code\":%d}\n",
+           hit, only, child, hit ? (unsigned long)(oep - rbase) : 0ul, (unsigned long)rbase, armed, (unsigned long)nw, (unsigned long)ncb, nstolen, nimp, nrun, (unsigned long)nevt, exitcode);
     return hit ? 0 : 2;
 }
