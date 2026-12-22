@@ -47,6 +47,24 @@ fresh: .byte 0xCC
 old: .long 0
 '''
 
+# asks for a debugger in every usual way, exit code = what it saw
+ADBG = rb'''#include <windows.h>
+/* the usual ways to ask "is there a debugger", one exit code bit each. 0 = none seen */
+typedef LONG (NTAPI *Q)(HANDLE, int, void *, ULONG, ULONG *); typedef LONG (NTAPI *S)(HANDLE, int, void *, ULONG);
+int main(void) {
+    HMODULE n = GetModuleHandleA("ntdll.dll"); Q q = (Q)(void *)GetProcAddress(n, "NtQueryInformationProcess"); S s = (S)(void *)GetProcAddress(n, "NtSetInformationThread");
+    HANDLE me = GetCurrentProcess(), o = 0; DWORD_PTR port = 0; DWORD fl = 1; BOOL rem = 0; int r = 0;
+    if (IsDebuggerPresent()) r |= 1;
+    if (CheckRemoteDebuggerPresent(me, &rem) && rem) r |= 2;
+    if (q(me, 7, &port, sizeof port, 0) == 0 && port) r |= 4;
+    if (q(me, 0x1E, &o, sizeof o, 0) == 0) r |= 8;
+    if (q(me, 0x1F, &fl, sizeof fl, 0) == 0 && !fl) r |= 16;
+    s(GetCurrentThread(), 0x11, 0, 0);          /* a real one would make the debugger miss everything after this */
+    CloseHandle((HANDLE)(DWORD_PTR)0xDEAD0);    /* raises only under a debugger: unhandled here, so it would end the program */
+    return r;
+}
+'''
+
 
 def dump(exe, t):
     out = exe + ".dump"; r = wine([DUMPER, exe, out], tempfile.mkdtemp(dir=t))
@@ -97,7 +115,9 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     for nx in (True, False):
         if not nx: clear_nx(exe)
         j, _ = dump(exe, t); assert j["found"] == 0 and j["exit_code"] == 7, j
+    exe = os.path.join(t, "adbg.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=ADBG, check=True)
+    j, _ = dump(exe, t); assert j["exit_code"] == 0 and j["debugger_checks"] >= 5, j
     with tempfile.TemporaryDirectory(prefix="od-") as t2:
         exe = os.path.join(t2, "same.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SAME, check=True)
         j, _ = dump(exe, t2); assert j["found"] == 1 and j["oep_rva"] == 0x1000, j
-print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works")
+print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works, debugger not seen")
