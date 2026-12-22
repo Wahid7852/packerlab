@@ -386,7 +386,7 @@
   {
    "layer": "MPRESS",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-2vav5z__/MPRESS_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: MPRESS_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -400,7 +400,7 @@
   {
    "layer": "MPRESS",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-2vav5z__/MPRESS_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: MPRESS_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -414,7 +414,7 @@
   {
    "layer": "MPRESS",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-2vav5z__/MPRESS_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: MPRESS_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -428,7 +428,7 @@
   {
    "layer": "MPRESS",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-2vav5z__/MPRESS_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: MPRESS_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -442,7 +442,7 @@
   {
    "layer": "MPRESS",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-2vav5z__/MPRESS_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: MPRESS_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -870,7 +870,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -884,7 +884,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -898,7 +898,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -912,7 +912,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -926,7 +926,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -940,7 +940,7 @@
   {
    "layer": "PETITE",
    "mode": "static",
-   "note": "upx: /home/anon/.cache/packerlab-work/tmp/harness-cnbhv0yh/PETITE_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: PETITE_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -1046,7 +1046,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -1152,7 +1152,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -1258,7 +1258,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -1364,7 +1364,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -1470,7 +1470,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -1576,7 +1576,7 @@
   {
    "layer": "L1",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L1_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L1_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -1682,7 +1682,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -1788,7 +1788,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -1894,7 +1894,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -2000,7 +2000,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -2106,7 +2106,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -2212,7 +2212,7 @@
   {
    "layer": "L2",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L2_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L2_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -2318,7 +2318,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -2424,7 +2424,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -2530,7 +2530,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -2636,7 +2636,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -2742,7 +2742,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -2848,7 +2848,7 @@
   {
    "layer": "L3",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L3_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L3_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,
@@ -2954,7 +2954,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_compute.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_compute.exe: NotPackedException: not packed by UPX",
    "program": "compute.exe",
    "score": null,
    "seconds": 0.0,
@@ -3060,7 +3060,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_files.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
    "score": null,
    "seconds": 0.0,
@@ -3166,7 +3166,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_gui.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_gui.exe: NotPackedException: not packed by UPX",
    "program": "gui.exe",
    "score": null,
    "seconds": 0.0,
@@ -3272,7 +3272,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_hello.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
    "score": null,
    "seconds": 0.0,
@@ -3378,7 +3378,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_res.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
    "score": null,
    "seconds": 0.0,
@@ -3484,7 +3484,7 @@
   {
    "layer": "L4",
    "mode": "static",
-   "note": "upx: /tmp/harness-gnu2u5xv/L4_tls.exe: NotPackedException: not packed by UPX",
+   "note": "upx: L4_tls.exe: NotPackedException: not packed by UPX",
    "program": "tls.exe",
    "score": null,
    "seconds": 0.0,

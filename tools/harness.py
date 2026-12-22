@@ -100,6 +100,7 @@ def run_upx_d(packed, work, info):
     msg = (r.stdout + r.stderr).strip().splitlines()
     note = next((l.strip() for l in msg if "not packed" in l.lower() or "error" in l.lower()), "")
     ok = r.returncode == 0 and os.path.exists(out)
+    note = note.replace(packed, os.path.basename(packed))  # no local paths in published results
     return {"dump": out if ok else None, "tool_crashed": False, "note": note or ("upx -d refused the file" if not ok else "")}
 
 
