@@ -145,6 +145,16 @@ static void end_cb(DWORD tid) {
     incb = 0;
 }
 
+/* a TLS callback in a page that is not executable (Petite puts one there) faults under DEP. The loader swallows that and moves on, but with a debugger
+ * attached the same fault is fatal. So do the loader's part: leave the callback at once, `ret 12`. */
+static int skip_cb(DWORD tid) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, 0, tid); CONTEXT c; DWORD ret; int ok = 0;
+    if (!t) return 0;
+    c.ContextFlags = CONTEXT_CONTROL;
+    if (GetThreadContext(t, &c) && rd(c.Esp, &ret, 4)) { c.Eip = ret; c.Esp += 16; ok = SetThreadContext(t, &c); }
+    CloseHandle(t); return ok;
+}
+
 static void patch_peb(HANDLE th, void *tls_base) {
     (void)th; DWORD peb = 0; unsigned char z = 0; DWORD ngf = 0;
     if (!rd((DWORD_PTR)tls_base + 0x30, &peb, 4) || !peb) return;
@@ -519,6 +529,7 @@ int main(int argc, char **argv) {
             }
             if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !e.u.Exception.dwFirstChance || r->NumberParameters < 2) break;
             DWORD_PTR va = r->ExceptionInformation[1]; DWORD pg = (DWORD)((va - base) / PG);
+            if (r->ExceptionInformation[0] == 8 && va == (DWORD_PTR)r->ExceptionAddress && !in_tracked(va) && (is_tls_cb(va) || called_as_cb(e.dwThreadId)) && skip_cb(e.dwThreadId)) { ncb++; cont = DBG_CONTINUE; break; }
             if (!st || va < base || va - base >= simg || !st[pg]) break;
             cont = DBG_CONTINUE;
             if (r->ExceptionInformation[0] == 1) { st[pg] = WRITTEN; nw++; protect(pg, PAGE_READWRITE); }  /* ponytail: assumes RW is NX under DEP, see test */
