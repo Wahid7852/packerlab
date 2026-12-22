@@ -1,7 +1,7 @@
 title: Process spawns a second copy of its own image (hollowing candidate)
 id: 6f0b7c1e-9d52-4c57-a6c3-2a5b0f4e8d11
 status: experimental
-description: The packerlab L5 loader starts a suspended copy of itself before replacing its image. Self-spawn alone is common (browsers, updaters), so treat as a lead. Not yet tested against live Sysmon logs.
+description: The packerlab L5 loader starts a suspended copy of itself before replacing its image. Self-spawn alone is common (browsers, updaters), so treat as a lead and prefer image_replaced.yml. Tested on a recorded Sysmon run (tools/test_sigma.py).
 logsource:
     category: process_creation
     product: windows

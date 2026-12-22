@@ -1,0 +1,19 @@
+title: Process image replaced after start (hollowing)
+id: 2c1f4a0e-5b7d-4a53-9a43-7e0d6f1b9c52
+status: experimental
+description: Sysmon event 25 fires when the image in a new process no longer matches its file. The packerlab L5 loader does exactly this to a suspended copy of itself. Tested on a recorded run, all 6 L5 samples hit and none of the L1 to L4 samples or background processes did (tools/test_sigma.py).
+references:
+    - https://learn.microsoft.com/sysinternals/downloads/sysmon
+logsource:
+    category: process_tampering
+    product: windows
+detection:
+    selection:
+        Type: Image is replaced
+    condition: selection
+falsepositives:
+    - Some browsers and protected installers
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055.012
