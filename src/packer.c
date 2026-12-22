@@ -1,5 +1,6 @@
 /* packerlab L1 packer: XOR the .text of a 32-bit PE, add a stub section, hook entry and TLS callbacks.
- * Benign research tool. Usage: packer [-b] [-a] [-i] [-m] [-s N] [-h] <in.exe> <out.exe> [hexkey32]
+ * Benign research tool. Usage: packer [-b] [-a] [-k] [-i] [-m] [-s N] [-h] <in.exe> <out.exe> [hexkey32]
+ *   -k: L2 again, but the stub also asks the kernel for a debugger (turns -a on)
  *   -b: stub writes stage beacons to packerlab.bcn   -a: L2 anti-debug check   -i: L3 API hashing (kernel32 only, see below)
  *   -m: L4 second decrypt layer (outer byte-add pass with a key derived from the key, undone before the XOR pass)
  *   -s N: L4 stolen OEP bytes: the first N bytes at the entry point (instruction boundary, no relative operands, the
@@ -60,8 +61,8 @@ static int rva2off(uint32_t rva, size_t need, size_t *off) {
 
 int main(int argc, char **argv) {
     uint32_t beacon = 0, steal_n = 0;
-    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-i") || !strcmp(argv[1], "-m") || !strcmp(argv[1], "-s") || !strcmp(argv[1], "-h"))) {
-        /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing, bit3 L4 second layer, bit4 L4 stolen bytes, bit5 L5 hollowing */
+    while (argc > 1 && (!strcmp(argv[1], "-b") || !strcmp(argv[1], "-a") || !strcmp(argv[1], "-k") || !strcmp(argv[1], "-i") || !strcmp(argv[1], "-m") || !strcmp(argv[1], "-s") || !strcmp(argv[1], "-h"))) {
+        /* flags word: bit0 beacons, bit1 L2 anti-debug, bit2 L3 API hashing, bit3 L4 second layer, bit4 L4 stolen bytes, bit5 L5 hollowing, bit6 L2 asks the kernel */
         char c = argv[1][1];
         if (c == 's') {
             char *e; if (argc < 3) die("-s needs a byte count");
@@ -69,10 +70,10 @@ int main(int argc, char **argv) {
             if (!*argv[2] || *e || v < 5 || v > 32) die("-s: byte count must be 5 to 32");
             steal_n = (uint32_t)v; argc--; argv++;
         }
-        beacon |= c == 'b' ? 1 : c == 'a' ? 2 : c == 'i' ? 4 : c == 'm' ? 8 : c == 's' ? 16 : 32; argc--; argv++;
+        beacon |= c == 'b' ? 1 : c == 'a' ? 2 : c == 'k' ? 64 | 2 : c == 'i' ? 4 : c == 'm' ? 8 : c == 's' ? 16 : 32; argc--; argv++;
     }
-    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-i] [-m] [-s N] [-h] in.exe out.exe [hexkey32]\n"); return 2; }
-    if ((beacon & 32) && (beacon & (2 | 4 | 8 | 16))) die("-h: L5 hollowing is its own layer, cannot combine with -a/-i/-m/-s");
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: packer [-b] [-a] [-k] [-i] [-m] [-s N] [-h] in.exe out.exe [hexkey32]\n"); return 2; }
+    if ((beacon & 32) && (beacon & (2 | 4 | 8 | 16))) die("-h: L5 hollowing is its own layer, cannot combine with -a/-k/-i/-m/-s");
     uint32_t key;
     if (argc == 4) {
         char *end; errno = 0; unsigned long long k = strtoull(argv[3], &end, 16);

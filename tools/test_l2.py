@@ -21,6 +21,8 @@ with tempfile.TemporaryDirectory() as t:
     s, rc, out = run(["-b", "-a"], False); assert s == [0, 1, 3, 4] and rc == 0 and "packerlab hello" in out, (s, rc, out)
     s, rc, out = run(["-b"], True);        assert s == [0, 3, 4] and rc == 0, (s, rc)
     s, rc, out = run(["-b", "-a"], True);  assert s == [0, 1] and rc != 0 and "packerlab" not in out, (s, rc, out)
+    s, rc, out = run(["-b", "-k"], False); assert s == [0, 1, 3, 4] and rc == 0 and "packerlab hello" in out, (s, rc, out)
+    s, rc, out = run(["-b", "-k"], True);  assert s == [0, 1] and rc != 0 and "packerlab" not in out, (s, rc, out)
     f = {"dump": "d", "stages": s, "exit_abnormal": rc != 0}
     assert verdict(f) == "anti-analysis-tripped", verdict(f)
 print("ok L2 ablation: L1 survives the debugger, L2 trips after S1")

@@ -254,6 +254,15 @@ __attribute__((used, noreturn)) static void stub_hollow(struct params *p) {
 #undef DIE
 }
 
+/* -k: the PEB bits above can be cleared from outside, so ask the kernel too: debug port, debug object, debug flags. Any one is enough. */
+static int kernel_sees_debugger(void) {
+    u32 nt = find_module(H_NTDLL), q = nt ? find_export(nt, H_NTQUERYINFORMATIONPROCESS) : 0, port = 0, obj = 0, fl = 1;
+    if (!q) return 0;
+#define ASK(cls, out) ((int (__attribute__((stdcall)) *)(u32, u32, void *, u32, void *))q)(0xffffffffu, cls, out, 4, 0)
+    return (ASK(7, &port) == 0 && port) | (ASK(0x1E, &obj) == 0) | (ASK(0x1F, &fl) == 0 && !fl);
+#undef ASK
+}
+
 __attribute__((used)) static void stub_unpack(struct params *p) {
     if (p->done) return;
     p->done = 1;
@@ -262,6 +271,7 @@ __attribute__((used)) static void stub_unpack(struct params *p) {
     if (p->flags & 2) { /* L2: PEB.BeingDebugged or NtGlobalFlag heap-debug bits. S1 is written either way, so a trip dies after S1. */
         u32 peb; __asm__("movl %%fs:0x30, %0" : "=r"(peb));
         int bad = *(u8 *)(peb + 2) || (*(u32 *)(peb + 0x68) & 0x70);
+        if (p->flags & 64) bad |= kernel_sees_debugger();
         stub_mark(p, 1);
         if (bad) { /* ExitProcess(0xdeb), not a fault: an exception inside a TLS callback is swallowed by some loaders (wine). Nonzero exit after S1 reads as anti-analysis-tripped. */
             if (!p->cf) resolve(p);

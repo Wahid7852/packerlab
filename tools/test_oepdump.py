@@ -14,7 +14,7 @@ from steal import steal_len
 from test_l1 import ENV, PACKER, ROOT, wine
 
 DUMPER = os.path.join(ROOT, "build/oepdump.exe")
-LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]), ("UPX", None))   # UPX: a packer that is not ours
+LAYERS = (("L1", []), ("L2", ["-a"]), ("L2k", ["-k"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]), ("UPX", None))   # UPX: a packer that is not ours
 PETITE = os.path.join(ROOT, "tools/vendor/petite/petite24.zip")
 MPRESS = os.path.join(ROOT, "results/runs/mp/bundle_mpress")
 PET = []
