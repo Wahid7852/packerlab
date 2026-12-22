@@ -81,9 +81,9 @@ Programs fully recovered, out of those tried:
 | `oepdump` (live) | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 5/5 | 6/6 |
 | `pe-sieve` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
 | `mal_unpack` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
-| `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | | |
-| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | | |
-| `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | | |
+| `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | 0/5 | 0/6 |
+| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | 0/5 | 0/6 |
+| `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | 0/5 | 0/6 |
 
 Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live`, a run on real Windows, is final. A blank cell was not tried. `oepdump` has a head start, see [Limits](#limits).
 
@@ -118,6 +118,9 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
   - Petite 2.4, 0 of 6: it changes the protection of its own code, which removed the dumper's page guards, and sends about half the imports through trampolines.
 
   Each was fixed with a general rule, not a check for that packer, but none of them is an unseen test now.
+- Our own programs hid a bug from us. They all carry the `NX_COMPAT` flag, and without it Windows lets a program run code from any page, which blinded the dumper completely. Real malware showed it, not our tests. `tools/test_oepdump.py` now runs every packer without the flag too.
+- On 71 real packed malware samples (Windows Sandbox, no network, none of them stored here) `oepdump` unpacked 7 of the 54 that are 32-bit: PECompact 5 of 5, MPRESS 2 of 2, Themida 0 of 21. The five PECompact files are the same program, so that is three different programs. `pe-sieve` unpacked none of them by the same rule. Real samples have no known original, so "unpacked" there means readable compiled code, a working import list and a sane entry point, checked by hand. The dumper was fixed while looking at these samples, so this is not a blind test either.
+- Themida wins: its own engine unpacks and runs, then the program never starts while a debugger is attached. 64-bit programs (17 of the 71) and .NET programs (9) are out of reach for this dumper.
 
 ## Tests
 
