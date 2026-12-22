@@ -5,7 +5,7 @@ Usage: harness.py [--tools null,unipacker] [--layers L1] [--out results/matrix.j
 
 mode of a row says how it ran: `emulated` (unipacker, no OS), `dynamic-wine`, `live` (real Windows). Only `live` is final.
 """
-import argparse, glob, json, os, re, subprocess, sys, tempfile, time
+import argparse, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
 from steal import steal_len
@@ -46,7 +46,13 @@ def pack(layer, src, dst):
         if r.returncode != 0:
             return None
         return {"key": None, "oep_rva": score(src, src)["orig_oep_rva"], "text_len": None}
-    assert layer in ("L1", "L2", "L3", "L4"), "only L1 to L4 and UPX exist so far"
+    if layer in ("MPRESS", "PETITE"):  # Windows-only packers: samples are made there once and read from results/runs/ext/<LAYER>_<program>
+        ready = os.path.join(ROOT, "results/runs/ext", f"{layer}_{os.path.basename(src)}")
+        if not os.path.exists(ready):
+            return None
+        shutil.copy(ready, dst)
+        return {"key": None, "oep_rva": score(src, src)["orig_oep_rva"], "text_len": None}
+    assert layer in ("L1", "L2", "L3", "L4"), "unknown layer"
     flags = {"L2": ["-a"], "L3": ["-i"]}.get(layer, [])
     if layer == "L4":  # second decrypt layer plus stolen entry bytes, the cut chosen per program
         try:
@@ -118,7 +124,7 @@ def run_oracle(packed, work, info):
 # name: (mode, fn, layers it applies to). upx -d reads the file and never runs it, so its mode is static.
 TOOLS = {"null": ("emulated", run_null, None), "oracle": ("emulated", run_oracle, {"L1", "L2", "L3", "L4"}),
          "unipacker": ("emulated", run_unipacker, None), "unipacker+wx": ("emulated", run_unipacker_wx, None), "upx-d": ("static", run_upx_d, None)}
-LAYER_KIND = {"L1": "ours", "L2": "ours", "L3": "ours", "L4": "ours", "UPX": "known"}
+LAYER_KIND = {"L1": "ours", "L2": "ours", "L3": "ours", "L4": "ours", "UPX": "known", "MPRESS": "known", "PETITE": "known"}
 
 
 def main():
@@ -150,9 +156,9 @@ def main():
                     print(f"{layer} {name:12} {tool:10} {v:20} {tm} {f.get('note', '')[:50]}", flush=True)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     layers = {l: {"kind": LAYER_KIND[l]} for l in a.layers.split(",")}
-    if os.path.exists(a.out):  # live rows come from a Windows box through live_ingest.py, this script cannot remake them
-        old = json.load(open(a.out))
-        rows += [r for r in old["rows"] if r["mode"] == "live"]
+    if os.path.exists(a.out):  # keep what this run did not redo: other tools and layers, and live rows, which only live_ingest.py can make
+        old = json.load(open(a.out)); redone = {(t, l) for t in a.tools.split(",") for l in a.layers.split(",")}
+        rows += [r for r in old["rows"] if r["mode"] == "live" or (r["tool"], r["layer"]) not in redone]
         layers = {**old["layers"], **layers}
     json.dump({"schema": 1, "labels": LABELS, "layers": layers, "rows": rows}, open(a.out, "w"), indent=1, sort_keys=True)
     open(a.out, "a").write("\n")
