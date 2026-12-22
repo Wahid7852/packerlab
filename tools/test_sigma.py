@@ -18,4 +18,9 @@ for rule, event in (("image_replaced.yml", 25), ("self_spawn_hollowing.yml", 1))
     hits = [base(r[0]) for r in db.execute(sql.replace("SELECT *", "SELECT Image"))]
     assert sorted(hits) == sorted(want), (rule, sql, hits)
     print(f"ok {rule:26} {len(hits)} of {len(want)} L5 samples, 0 of {sum(e['EventID'] == event for e in events) - len(hits)} other events")
+m = json.load(open(os.path.join(D, "volatility_l1_l5.json")))   # one memory image with all layers running
+l5 = [n for n in m["programs"] if n.startswith("L5_")]
+assert len(l5) == 6 and [n for n, _ in m["hollowprocesses"]] == [n for n, ours, *_ in m["malfind"] if ours] == m["ldrmodules_no_mapped_exe"] == l5
+assert {n for n, _ in m["yara"]} == {n for n in m["programs"] if n[:2] in ("L1", "L2", "L3", "L4")}
+print("ok volatility: three plugins name the 6 L5 programs and none of the other 27, the YARA rule names the 24 L1 to L4 ones")
 print("ok sigma")
