@@ -26,7 +26,7 @@ struct P {
     DWORD tlscb[64]; int ntls;                  /* callback VAs from the live TLS directory, loaded on first need */
     DWORD retva, relax[256]; int incb, nrelax;  /* inside a TLS callback: where it returns, pages let run meanwhile */
     DWORD modbase[64]; int nmodbase; int bp_seen, pending, armed, nload;
-    unsigned char npb, fhdr[PG]; int plain; DWORD npnum;   /* NtProtectVirtualMemory holds our int3, and its system call number; first page of the image's own file */
+    unsigned char npb, fhdr[PG]; int plain, nodep; DWORD npnum;   /* NtProtectVirtualMemory holds our int3, and its system call number; first page of the image's own file */
 };
 static struct P ps[2] = {{.ntls = -1}, {.ntls = -1}}, *cur = ps; static int nps;
 #define hp cur->h
@@ -153,6 +153,22 @@ static int skip_cb(DWORD tid) {
     c.ContextFlags = CONTEXT_CONTROL;
     if (GetThreadContext(t, &c) && rd(c.Esp, &ret, 4)) { c.Eip = ret; c.Esp += 16; ok = SetThreadContext(t, &c); }
     CloseHandle(t); return ok;
+}
+
+/* Everything here rests on written pages not being executable, and Windows turns that off (DEP) for a 32-bit program without the NX_COMPAT flag, which
+ * is most old or packed ones. The loader reads the flag from the image in memory, so set it there before the loader runs. A program like that may
+ * run code from any page it likes: give_exec() lets it, for pages that are not watched.
+ * ponytail: the flag stays set in memory and in the dump, a packer that checksums its own header would notice. */
+static void force_dep(void) {
+    unsigned char h[PG]; IMAGE_NT_HEADERS32 *nt; if (!rd(base, h, PG) || !(nt = nt_of(h, PG)) || nt->OptionalHeader.DllCharacteristics & IMAGE_DLLCHARACTERISTICS_NX_COMPAT) return;
+    WORD v = nt->OptionalHeader.DllCharacteristics | IMAGE_DLLCHARACTERISTICS_NX_COMPAT; DWORD old; char *at = (char *)base + ((unsigned char *)&nt->OptionalHeader.DllCharacteristics - h);
+    if (!VirtualProtectEx(hp, at, 2, PAGE_READWRITE, &old)) return;
+    cur->nodep = WriteProcessMemory(hp, at, &v, 2, 0) != 0; VirtualProtectEx(hp, at, 2, old, &old);
+}
+static int give_exec(DWORD_PTR va) {
+    MEMORY_BASIC_INFORMATION m; DWORD old;
+    if (!cur->nodep || !VirtualQueryEx(hp, (void *)va, &m, sizeof m) || m.State != MEM_COMMIT || !(m.Protect & 0x0E) || m.Protect & PAGE_GUARD) return 0;
+    return VirtualProtectEx(hp, (void *)(va & ~(DWORD_PTR)(PG - 1)), PG, (m.Protect & 0x0E) << 4, &old) != 0;   /* READONLY, READWRITE, WRITECOPY to their EXECUTE_ twins */
 }
 
 static void patch_peb(HANDLE th, void *tls_base) {
@@ -506,7 +522,7 @@ int main(int argc, char **argv) {
             if (nps < 2) {
                 cur = &ps[nps]; DWORD got; if (e.u.CreateProcessInfo.hFile) ReadFile(e.u.CreateProcessInfo.hFile, cur->fhdr, PG, &got, 0); cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
                 patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
-                if (nps == 0) watch_ep();                    /* before arm(), which makes the page unreadable */
+                force_dep(); if (nps == 0) watch_ep();                    /* before arm(), which makes the page unreadable */
                 if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint or second DLL load */
                 watch_protect(); nps++;
             }
@@ -530,10 +546,11 @@ int main(int argc, char **argv) {
             }
             if (r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !e.u.Exception.dwFirstChance || r->NumberParameters < 2) break;
             DWORD_PTR va = r->ExceptionInformation[1]; DWORD pg = (DWORD)((va - base) / PG);
+            if (r->ExceptionInformation[0] == 8 && !in_tracked(va) && give_exec(va)) { cont = DBG_CONTINUE; break; }
             if (r->ExceptionInformation[0] == 8 && va == (DWORD_PTR)r->ExceptionAddress && !in_tracked(va) && (is_tls_cb(va) || called_as_cb(e.dwThreadId)) && skip_cb(e.dwThreadId)) { ncb++; cont = DBG_CONTINUE; break; }
             if (!st || va < base || va - base >= simg || !st[pg]) break;
             cont = DBG_CONTINUE;
-            if (r->ExceptionInformation[0] == 1) { st[pg] = WRITTEN; nw++; protect(pg, PAGE_READWRITE); }  /* ponytail: assumes RW is NX under DEP, see test */
+            if (r->ExceptionInformation[0] == 1) { st[pg] = WRITTEN; nw++; protect(pg, PAGE_READWRITE); }  /* RW is not executable: force_dep() */
             else if (va == (DWORD_PTR)r->ExceptionAddress) {                                   /* execute */
                 if (st[pg] == WRITTEN && incb) {                                              /* callee page of a TLS callback */
                     if (nrelax < 256) relax[nrelax++] = pg;

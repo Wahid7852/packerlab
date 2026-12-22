@@ -3,9 +3,10 @@
 Packs every corpus program with L1..L5, dumps with build/oepdump.exe, scores against the original.
 UPX, Petite and MPRESS are packers that are not ours (skipped when absent: Petite is tools/vendor/petite/petite24.zip, MPRESS samples come
 from the Windows box, results/runs/mp/bundle_mpress).
+hello.exe is also run once per packer with NX_COMPAT cleared: Windows then turns DEP off, which used to blind the dumper.
 Last check: a program that starts an ordinary child (cmd.exe) is not mistaken for a hollowed one.
 Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on every layer). L4 stolen bytes are put back from the trampoline."""
-import glob, json, os, shutil, subprocess, sys, tempfile, zipfile
+import glob, json, os, shutil, struct, subprocess, sys, tempfile, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 from score import score
@@ -16,6 +17,7 @@ DUMPER = os.path.join(ROOT, "build/oepdump.exe")
 LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]), ("UPX", None))   # UPX: a packer that is not ours
 PETITE = os.path.join(ROOT, "tools/vendor/petite/petite24.zip")
 MPRESS = os.path.join(ROOT, "results/runs/mp/bundle_mpress")
+PET = []
 SPAWN = b"""#include <windows.h>
 int main(void){STARTUPINFOA s={sizeof s};PROCESS_INFORMATION p;char c[]="cmd.exe /c exit";
 return CreateProcessA(0,c,0,0,0,0,0,0,&s,&p)&&WaitForSingleObject(p.hProcess,20000)==0?7:1;}"""
@@ -27,7 +29,13 @@ def dump(exe, t):
     except Exception: return {"found": 0}, out
 
 
-def one(t, src, layer, fl):
+def clear_nx(exe):
+    b = bytearray(open(exe, "rb").read()); at = struct.unpack_from("<I", b, 0x3C)[0] + 24 + 70; f = struct.unpack_from("<H", b, at)[0]
+    assert f & 0x100, exe; struct.pack_into("<H", b, at, f & ~0x100); open(exe, "wb").write(b)
+
+
+def one(t, src, layer, fl, nx=True):
+    if not nx: t = tempfile.mkdtemp(dir=t)
     n = os.path.basename(src); exe = os.path.join(t, f"{layer}_{n}")
     if layer == "L4":
         try: fl = fl + [str(steal_len(src))]
@@ -35,24 +43,27 @@ def one(t, src, layer, fl):
     if layer == "UPX":
         subprocess.run(["upx", "-q", "--best", src, "-o", exe], check=True, capture_output=True)
     elif layer == "PETITE":
-        wine([os.path.join(t, "petite.exe"), "-p0", "-y", "-b0", "-9", f"-oPETITE_{n}", src], t); assert os.path.exists(exe), exe
+        wine([PET[0], "-p0", "-y", "-b0", "-9", f"-oPETITE_{n}", src], t); assert os.path.exists(exe), exe
     elif layer == "MPRESS":
         shutil.copy(os.path.join(MPRESS, f"MPRESS_{n}"), exe); src = src.replace("corpus/build/", "corpus/build-hold/")
     else:
         subprocess.run([PACKER, "-b"] + fl + [src, exe, "5a3c91e7"], check=True, capture_output=True)
+    if not nx: clear_nx(exe)
     j, out = dump(exe, t); s = score(src, out) if j["found"] and os.path.exists(out) else {}
     ok = bool(s) and s["oep_ok"] and s["imports"] >= 1.0 and s["text_match"] == 1.0 and s["oep_bytes_ok"]
-    print(f"{'ok ' if ok else 'BAD'} {layer} {n:10} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}", flush=True)
+    print(f"{'ok ' if ok else 'BAD'} {layer} {n:10}{'' if nx else ' no-nx'} found={j['found']} oep={j.get('oep_rva')} {s and {k: s[k] for k in ('text_match','oep_ok','oep_bytes_ok','imports')}}", flush=True)
     return ok or (layer, n)
 
 
 with tempfile.TemporaryDirectory(prefix="od-") as t:
     layers = [x for x in LAYERS if x[0] != "UPX" or shutil.which("upx")]
     if os.path.exists(PETITE):
-        zipfile.ZipFile(PETITE).extract("petite.exe", t); layers.append(("PETITE", None))
+        zipfile.ZipFile(PETITE).extract("petite.exe", t); PET.append(os.path.join(t, "petite.exe")); layers.append(("PETITE", None))
     with ThreadPoolExecutor(4) as pool:
-        res = list(pool.map(lambda a: one(t, *a), [(src, l, f) for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))) for l, f in layers]
-                       + [(src, "MPRESS", None) for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))) if os.path.exists(os.path.join(MPRESS, "MPRESS_" + os.path.basename(src)))]))
+        srcs = sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe")))
+        jobs = [(src, l, f) for src in srcs for l, f in layers] + [(src, "MPRESS", None) for src in srcs if os.path.exists(os.path.join(MPRESS, "MPRESS_" + os.path.basename(src)))]
+        jobs += [(*j, False) for j in jobs if os.path.basename(j[0]) == "hello.exe"]
+        res = list(pool.map(lambda a: one(t, *a), jobs))
     bad = [r for r in res if isinstance(r, tuple)]
     assert not bad, bad
     exe = os.path.join(t, "spawn.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=SPAWN, check=True)
