@@ -25,7 +25,7 @@ On the site you pick a tool and a box. A scan colours each part of the program g
 | [`mal_unpack`](https://github.com/hasherezade/mal_unpack) | free tool that runs a file and grabs what appears, using pe-sieve |
 | [`unipacker`](https://github.com/unipacker/unipacker) | free tool that runs a file on a pretend computer |
 | `upx -d` | the undo switch built into UPX. only opens UPX boxes |
-| [UPX](https://upx.github.io), MPRESS | free packers made by other people |
+| [UPX](https://upx.github.io), MPRESS, [Petite](https://www.un4seen.com/petite/) | free packers made by other people |
 | original entry point (OEP) | the first instruction the real program runs |
 | imports | the list of things a program asks Windows to do |
 
@@ -55,7 +55,7 @@ Needs Linux with `gcc`, `make`, mingw-w64 (`i686-w64-mingw32-gcc`) and Python 3.
 
 - **Packs** benign Windows PE binaries with hand-written loader/evasion techniques (`src/`), toggled independently so each one can be ablated.
 - **Runs** existing unpackers (`upx -d`, `unipacker`, `pe-sieve`, `mal_unpack`) against the packed corpus and scores each dump against ground truth: OEP match, import recovery, code similarity by RVA.
-- **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address, and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 41 of 41 samples (L1 to L5, UPX and MPRESS).
+- **Dumps** with its own OEP-aware dumper (`tools/oepdump.c`, Windows, Win32 debug API): page protections catch the first execute of freshly written code (the tail jump), TLS callbacks are let through, stolen entry bytes are put back, imports are rebuilt from the live IAT by address (through a packer's own trampolines when it adds them), and an L5 hollowed child is followed. Built with `i686-w64-mingw32-gcc -O2 -o build/oepdump.exe tools/oepdump.c`, run `oepdump <packed.exe> <out.exe>`. Live on real Windows it recovers 47 of 47 samples (L1 to L5, UPX, MPRESS and Petite).
 - **Labels** every failure with a cause (`dumped-too-early`, `anti-analysis-tripped`, `oep-unrecovered`, `oep-bytes-stolen`, `imports-unrecovered`, `sample-crashed`, `early-exit`, `tool-crashed`, `no-dump`), instead of just failed.
 - **Shows** the results in plain words (`web/`, static, three.js). `tools/build_site.sh` builds it into `dist/`. To run it locally: `python3 -m http.server 8080` in the repo root, then open `localhost:8080/web/`.
 
@@ -76,14 +76,14 @@ pe-sieve recovers the code but leaves the entry point on the packer stub. oepdum
 
 Programs fully recovered, out of those tried:
 
-| | L1 | L2 | L3 | L4 | L5 | UPX | MPRESS |
-|---|---|---|---|---|---|---|---|
-| `oepdump` (live) | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 5/5 |
-| `pe-sieve` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 |
-| `mal_unpack` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 |
-| `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | |
-| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | |
-| `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | |
+| | L1 | L2 | L3 | L4 | L5 | UPX | MPRESS | Petite |
+|---|---|---|---|---|---|---|---|---|
+| `oepdump` (live) | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 | 5/5 | 6/6 |
+| `pe-sieve` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
+| `mal_unpack` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
+| `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | | |
+| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | | |
+| `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | | |
 
 Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live`, a run on real Windows, is final. A blank cell was not tried. `oepdump` has a head start, see [Limits](#limits).
 
@@ -105,19 +105,24 @@ Every beacon-enabled sample writes a monotonic marker to a private ring file at 
 
 ## Detection
 
-`results/detection/` has YARA rules for the stub and for a writable and executable entry section, plus an experimental Sigma rule for the L5 self-spawn. The YARA rules match every packed sample and 24 of 24 live pe-sieve dumps, with no hits on 735 unrelated 32-bit binaries (`tools/test_yara.py`). The Sigma rule has not been run against live Sysmon logs.
+`results/detection/` has YARA rules for the stub and for a writable and executable entry section, plus two Sigma rules for the L5 hollowing. The YARA rules match every packed sample and 24 of 24 live pe-sieve dumps, with no hits on 735 unrelated 32-bit binaries (`tools/test_yara.py`). The Sigma rules were run against a real Sysmon log of all 30 L1 to L5 samples (`tools/test_sigma.py`): Sysmon's own "image is replaced" event fired on 6 of 6 hollowed programs and on nothing else. That log is one short run on a clean Windows Sandbox, so it says little about noise on a busy machine.
 
 ## Limits
 
 - x86 only.
 - pe-sieve (and mal_unpack, built on it) is a detector and dumper, not an entry point finder. It recovers the code; its `oep-unrecovered` rows are outside what it sets out to do.
 - These packers are much simpler than commercial protectors. Results describe the techniques here and nothing else.
-- `oepdump` was developed against these samples, so 41 of 41 is not a claim about other packers. Both outside packers beat it on first contact. UPX, 0 of 6: it calls TLS callbacks itself and keeps the import table in an executable section. MPRESS 2.19, 0 of 5: the dumper stopped at the second stage of the stub. All three are fixed by general rules (callback arguments, code sections scanned for imports, registers still saved by `pushad` means the stub is not done), but neither packer is an unseen test now. MPRESS refuses TLS callbacks, so the TLS directory is cleared first and `tls.exe` is left out.
+- `oepdump` was developed against these samples, so 47 of 47 is not a claim about other packers. All three outside packers beat it on first contact:
+  - UPX, 0 of 6: it calls TLS callbacks itself and keeps the import table in an executable section.
+  - MPRESS 2.19, 0 of 5: the dumper stopped at the second stage of the stub. MPRESS refuses TLS callbacks, so the TLS directory is cleared first and `tls.exe` is left out.
+  - Petite 2.4, 0 of 6: it changes the protection of its own code, which removed the dumper's page guards, and sends about half the imports through trampolines.
+
+  Each was fixed with a general rule, not a check for that packer, but none of them is an unseen test now.
 
 ## Tests
 
 ```bash
-for t in tools/test_{groundtruth,harness,l1,l2,l3,l4,l5,cli,yara}.py; do .venv/bin/python "$t" || break; done
+for t in tools/test_{groundtruth,harness,l1,l2,l3,l4,l5,cli,yara,sigma}.py; do .venv/bin/python "$t" || break; done
 ```
 
 ## Layout
