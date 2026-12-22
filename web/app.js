@@ -139,10 +139,10 @@ function select(t, b, focus) {
 document.addEventListener('click', (e) => {
   const x = e.target.closest('button[data-t], button[data-b]');
   if (!x) return;
-  const { t = pick.t, b = pick.b } = x.dataset, inTable = x.closest('table');
-  // the lists are redrawn on every pick, so put focus back on the same control
-  select(t, b, x.closest('#toollist') ? `#toollist [data-t="${t}"]` : x.closest('#belt') ? `#belt [data-b="${b}"]` : null);
-  if (x.closest('#toollist') && matchMedia('(max-width: 900px)').matches) $('tools').open = false;
+  const { t = pick.t, b = pick.b } = x.dataset, inTable = x.closest('table'), inList = x.closest('#toollist'), folds = inList && !wide.matches;
+  // the lists are redrawn on every pick: ask where x was before that, and put focus back on the same control, or on the folded list's own button
+  select(t, b, folds ? '#tools summary' : inList ? `#toollist [data-t="${t}"]` : x.closest('#belt') ? `#belt [data-b="${b}"]` : null);
+  if (folds) $('tools').open = false;
   if (inTable) document.querySelector('.view').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 

@@ -103,7 +103,7 @@ td .untried { color: var(--mute); font-weight: 400; }
 .all .small { margin-top: 24px; font-size: 14px; }
 
 footer { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; padding: 32px var(--pad); background: var(--belt); color: #fff; }
-footer span { font-weight: 900; font-size: 20px; } footer p { color: var(--on-belt); font-size: 15px; } footer a { margin-left: auto; }
+footer span { font-weight: 900; font-size: 20px; } footer p { color: var(--on-belt); font-size: 15px; } footer a { margin-left: auto; } footer a + a { margin-left: 0; }
 
 @media (max-width: 1180px) and (min-width: 901px) {
   .parts li { width: 134px; } .parts b { font-size: 17px; }
@@ -123,9 +123,10 @@ footer span { font-weight: 900; font-size: 20px; } footer p { color: var(--on-be
   .say p { margin-top: 3px; font-size: 15px; }
 }
 @media (max-width: 900px) {
-  :root { --belt-h: 196px; }
+  :root { --belt-h: 212px; }
   header { height: 58px; padding-top: 16px; gap: 14px; }
   .mark { font-size: 22px; } .by, header nav .wide { display: none; } header nav { font-size: 15px; }
+  header nav a, footer a { padding: 11px 6px; margin: -11px -6px; }   /* thumb-sized, same look */
   .scan { display: block; height: auto; }
   h1 { font-size: clamp(34px, 10vw, 56px); }
   .intro > p:not(.foot) { font-size: 15px; }
@@ -140,7 +141,8 @@ footer span { font-weight: 900; font-size: 20px; } footer p { color: var(--on-be
   .stage { flex: none; height: auto; display: flex; flex-direction: column; }
   .stage canvas { position: relative; height: 300px; }
   /* phones: the box keeps the width, the labels become a list under it */
-  .stage svg, .drag { display: none; }
+  .stage svg { display: none; }
+  .drag { top: 280px; bottom: auto; }
   .view .say { order: 2; }
   .view .stage { order: 1; }
   .parts { padding-bottom: 18px; }
@@ -148,6 +150,7 @@ footer span { font-weight: 900; font-size: 20px; } footer p { color: var(--on-be
   .parts b { font-size: 16px; } .parts span { display: none; }
   .say { padding-bottom: 14px; }
   .all { padding-top: 56px; }
-  tbody th[scope="row"] { width: 150px; min-width: 150px; }
+  /* narrow enough that the next box is always cut mid-word, which says swipe */
+  table { min-width: 830px; } tbody th[scope="row"] { width: 132px; min-width: 132px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
