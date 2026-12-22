@@ -35,12 +35,13 @@ def find(path):
     for m in re.finditer(rx, b, re.S):
         i = m.start(); c = i + (4 if x64 else 0); j = c + (9 if x64 else 5); call, jmp = c + 5 + I32(b, c + 1), j + 5 + I32(b, j + 1)
         if inside(call, 160) and inside(jmp, 16) and cookie in b[call:call + 160]: hits.append((i, "msvc"))
-    rx = rb"(?=\x48\x83\xEC\x28\x48\x8B\x05....\xC7\x00([\0\1])\0\0\0\xE8....)" if x64 else rb"(?=(?:\x83\xEC.)?\xC7\x05....([\0\1])\0\0\0[\xE8\xE9]....)"
+    # the opening depends on how the runtime was built: with a frame pointer (Ubuntu), without one (Arch), for size (zero through a register)
+    rx = rb"(?=((?:\x55\x48\x89\xE5)?\x48\x83\xEC.(?:\xC7\x45\xFC....)?\x48\x8B\x05....(?:\xC7\x00([\0\1])\0\0\0|\x31\xD2\x89\x10))\xE8....)" if x64 else rb"(?=((?:\x83\xEC.)?\xC7\x05....([\0\1])\0\0\0)[\xE8\xE9]....)"
     for m in re.finditer(rx, b, re.S):
-        i = m.start(); c = i + (17 if x64 else 13 if b[i] == 0x83 else 10)
-        if b[i] == 0xC7 and b[max(0, i - 3):i - 1] == b"\x83\xEC": continue   # older mingw moves esp first, that was already counted
+        i = m.start(); c = i + len(m.group(1))
+        if b[max(0, i - 4):i] == b"\x55\x48\x89\xE5" if x64 else b[i] == 0xC7 and b[max(0, i - 3):i - 1] == b"\x83\xEC": continue   # tail of a longer opening, already counted
         t = c + 5 + I32(b, c + 1)
-        if inside(t, 16): twin.append((i, m.group(1) == b"\1", t))
+        if inside(t, 16): twin.append((i, m.group(2) == b"\1", t))
     for i, w, t in twin:   # both starts are in every mingw program, side by side and leading to the same place. Without the other one it is ordinary code
         if w == gui and any(w != w2 and t == t2 and abs(i - i2) <= 64 for i2, w2, t2 in twin): hits.append((i, "mingw"))
     if not x64:

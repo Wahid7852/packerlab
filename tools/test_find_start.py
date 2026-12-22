@@ -8,7 +8,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 n = 0
 for f in sorted(glob.glob(ROOT + "/corpus/build/*.exe") + glob.glob(ROOT + "/corpus/build64/*.exe")):
     pe = pefile.PE(f, fast_load=True); r = find(f); n += 1
-    assert r["how"] == "mingw" and r["start_rva"] == pe.OPTIONAL_HEADER.AddressOfEntryPoint, (f, r)
+    assert r["how"] == "mingw" and r["start_rva"] == pe.OPTIONAL_HEADER.AddressOfEntryPoint, (f, r, pe.get_data(pe.OPTIONAL_HEADER.AddressOfEntryPoint, 48).hex())
 
 
 def planted(arch, parts):
@@ -28,6 +28,8 @@ cookie32, cookie64 = b"\x55\x8B\xEC\xA1" + I(B) + b"\xBF\x4E\xE6\x40\xBB", b"\x4
 msvc32 = rel(b"\xE8", 0x1100, 0x1200) + rel(b"\xE9", 0x1105, 0x1300)
 msvc64 = b"\x48\x83\xEC\x28" + rel(b"\xE8", 0x1104, 0x1200) + b"\x48\x83\xC4\x28" + rel(b"\xE9", 0x110D, 0x1300)
 old = lambda at, w: b"\x83\xEC\x0C\xC7\x05" + I(B + 0x2000) + I(w) + rel(b"\xE8", at + 13, 0x1200)
+new = lambda at, head, st: head + b"\x48\x8B\x05" + I(0x2000) + st + rel(b"\xE8", at + len(head) + 7 + len(st), 0x1200)
+frame, zero, one, small = b"\x55\x48\x89\xE5\x48\x83\xEC\x20", b"\xC7\0\0\0\0\0", b"\xC7\0\1\0\0\0", b"\x31\xD2\x89\x10"
 delphi = b"\x55\x8B\xEC\x83\xC4\xF0\xB8" + I(B + 0x1400) + rel(b"\xE8", 0x110B, 0x1300)
 moved = b"\xC3" + rel(b"\xE9", 0x1100, far) + b"\x01\x02\x03\x04\x05\x8B\xFF\x55\x8B\xEC"
 clr = b"\x48\0\0\0\x02\0\x05\0" + I(0x1500) + I(64) + I(1) + I(0x06000007) + bytes(48)
@@ -36,6 +38,8 @@ for name, arch, good, bad in (
     ("msvc", 32, {0x1100: msvc32, 0x1200: cookie32}, {0x1100: msvc32}),
     ("msvc", 64, {0x1100: msvc64, 0x1200: cookie64}, {0x1100: msvc64}),
     ("mingw", 32, {0x1100: old(0x1100, 0), 0x1120: old(0x1120, 1)}, {0x1100: old(0x1100, 0)}),
+    ("mingw", 64, {0x1100: new(0x1100, frame, zero), 0x1130: new(0x1130, frame, one)}, {0x1100: new(0x1100, frame, zero)}),
+    ("mingw", 64, {0x1100: new(0x1100, frame[4:], small), 0x1130: new(0x1130, frame[4:], one)}, {0x1100: new(0x1100, frame[4:], small)}),
     ("delphi", 32, {0x1100: delphi, 0x1400: I(40) + I(B + 0x1410)}, {0x1100: delphi, 0x1400: I(0) + I(B + 0x1410)}),
     ("vb6", 32, {0x1100: b"\x68" + I(B + 0x1400) + rel(b"\xE8", 0x1105, 0x10F0), 0x1400: b"VB5!"}, {0x1100: b"\x68" + I(B + 0x1400) + rel(b"\xE8", 0x1105, 0x10F0)}),
     ("go", 64, {0x1100: rel(b"\xE9", 0x1100, 0x1200) + b"\xCC", 0x1200: go}, {0x1100: rel(b"\xE9", 0x1100, 0x1201) + b"\xCC", 0x1200: go}),
