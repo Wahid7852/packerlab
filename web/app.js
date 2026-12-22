@@ -10,6 +10,7 @@ const BOXES = [
   ['L5', 'borrowed costume', 'runs inside an innocent app'],
   ['UPX', 'UPX', 'popular free box maker'],
   ['MPRESS', 'MPRESS', 'another free box maker'],
+  ['PETITE', 'Petite', 'a small, old free box maker'],
 ];
 const TOOLS = [
   ['oepdump', 'oepdump', 'mine. waits for the file to unlock itself'],
@@ -160,7 +161,7 @@ fetch('../results/matrix.json', { cache: 'no-store' })
     if (tool && find(BOXES, b)) pick = { t: tool[0], b };
     const mine = BOXES.map(([x]) => summary('oepdump', x)).filter(Boolean);
     $('foot').innerHTML = mine.every((s) => s.opened && s.mode === 'live')
-      ? `<b>oepdump opens all ${mine.length} on a real windows pc.</b> UPX and MPRESS both beat it at first.`
+      ? `<b>oepdump opens all ${mine.length} on a real windows pc.</b> UPX, MPRESS and Petite each beat it at first.`
       : '';
     scene = stage($('stage'));
     table(); show(0);
