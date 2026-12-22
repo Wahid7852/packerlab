@@ -47,6 +47,15 @@ fresh: .byte 0xCC
 old: .long 0
 '''
 
+# one instruction across two pages: its second half faults at an address that is not the instruction's. Took real samples into an endless loop
+SPAN = b""".text
+.globl _start
+.p2align 12
+.fill 4093,1,0x90
+_start: movl $7,%eax
+pushl %eax; call _ExitProcess@4
+"""
+
 # asks for a debugger in every usual way, exit code = what it saw
 ADBG = rb'''#include <windows.h>
 /* the usual ways to ask "is there a debugger", one exit code bit each. 0 = none seen */
@@ -120,4 +129,7 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     with tempfile.TemporaryDirectory(prefix="od-") as t2:
         exe = os.path.join(t2, "same.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SAME, check=True)
         j, _ = dump(exe, t2); assert j["found"] == 1 and j["oep_rva"] == 0x1000, j
+    with tempfile.TemporaryDirectory(prefix="od-") as t2:
+        exe = os.path.join(t2, "span.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SPAN, check=True)
+        j, _ = dump(exe, t2); assert j["exit_code"] == 7, j
 print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works, debugger not seen")

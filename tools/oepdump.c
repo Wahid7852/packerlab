@@ -13,7 +13,9 @@
  *
  * L5 (hollowing): the loader process exits after handing off. The child image was written by the parent, so its code pages start out
  * WRITTEN and the first non-callback execute is the OEP. */
+#define PSAPI_VERSION 2
 #include <windows.h>
+#include <psapi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -318,7 +320,7 @@ static DWORD_PTR from_ep(DWORD tid, DWORD_PTR va) {
     HANDLE t = OpenThread(THREAD_GET_CONTEXT, 0, tid); CONTEXT c; A ret; LONG rel; unsigned char op; DWORD_PTR r = va;
     if (!t) return va;
     c.ContextFlags = CONTEXT_CONTROL;
-    if (ep_va && GetThreadContext(t, &c) && rd(c.SP, &ret, SL) && ret == ep_va + 5 && rd(ep_va, &op, 1) && op == 0xE8 && rd(ep_va + 1, &rel, 4) && ret + rel == va) r = ep_va;
+    if (ep_va && GetThreadContext(t, &c) && rd(c.SP, &ret, SL) && ret >= ep_va + 5 && ret <= ep_va + 16 && rd(ret - 5, &op, 1) && op == 0xE8 && rd(ret - 4, &rel, 4) && ret + rel == va) r = ep_va;   /* 64-bit starts have a sub rsp first */
     CloseHandle(t); return r;
 }
 
@@ -615,14 +617,56 @@ static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nr
     free(m); return ok;
 }
 
+/* -w: no debugger at all, for packers that refuse to run under one (Themida says so in a message box). Start the program, wait until its first section
+ * has changed and then stayed the same for a moment, freeze it and dump. Gives the code and the imports, never the entry point: nobody saw it start.
+ * ponytail: polls every 20 ms, so a program that unpacks and exits within 300 ms is missed, and a hollowed child is not followed. */
+static int watch_only(char *exe, const char *out, DWORD tmo, int rebuild) {
+    STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; CONTEXT c; A peb; unsigned char h[PG]; NTH *nt;
+    if (!CreateProcessA(exe, 0, 0, 0, 0, CREATE_SUSPENDED, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
+    hp = pi.hProcess; c.ContextFlags = CONTEXT_INTEGER; int ok = 0, nimp = 0, nrun = 0, nst = 0; DWORD code = 0, took = 0;
+    if (GetThreadContext(pi.hThread, &c)) {
+#ifdef _WIN64
+        peb = c.Rdx;
+#else
+        peb = c.Ebx;
+#endif
+        if (rd(peb + 2 * SL, &base, SL) && rd(base, h, PG) && (nt = nt_of(h, PG)) && nt->FileHeader.NumberOfSections) ok = 1;
+    }
+    if (ok) {
+        IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt); simg = nt->OptionalHeader.SizeOfImage;
+        DWORD at = s->VirtualAddress, n = s->Misc.VirtualSize, same = 0, ep = nt->OptionalHeader.AddressOfEntryPoint, t0 = GetTickCount(); ok = 0;
+        unsigned char *a = 0, *b = 0, *z = 0;
+        if (simg && simg <= 0x10000000u && at < simg && n && n <= simg - at && (a = calloc(n, 1)) && (b = calloc(n, 1)) && (z = calloc(n, 1))) {
+            for (DWORD o = 0; o < n; o += PG) rd(base + at + o, a + o, n - o < PG ? n - o : PG);
+            memcpy(z, a, n); ResumeThread(pi.hThread);
+            while (GetTickCount() - t0 < tmo && WaitForSingleObject(hp, 20) == WAIT_TIMEOUT) {
+                for (DWORD o = 0; o < n; o += PG) rd(base + at + o, b + o, n - o < PG ? n - o : PG);
+                if (memcmp(a, b, n)) { memcpy(a, b, n); same = GetTickCount(); }
+                else if (same && memcmp(a, z, n) && GetTickCount() - same >= 300) { ok = 1; break; }
+            }
+        }
+        free(a); free(b); free(z); took = GetTickCount() - t0;
+        if (ok) {
+            LONG (NTAPI *stop)(HANDLE) = (void *)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtSuspendProcess"); if (stop) stop(hp);
+            HMODULE m[64]; DWORD got = 0; if (EnumProcessModules(hp, m, sizeof m, &got)) for (DWORD i = 0; i < got / sizeof *m && i < 64; i++) if ((A)m[i] != base) modbase[nmodbase++] = (A)m[i];
+            ok = dump(out, ep, rebuild, &nimp, &nrun, &nst);
+        }
+    }
+    GetExitCodeProcess(hp, &code); TerminateProcess(hp, 0);
+    printf("{\"found\":0,\"code_only\":%d,\"base\":%llu,\"imports_rebuilt\":%d,\"import_runs\":%d,\"ms\":%lu,\"exit_code\":%d}\n", ok, (unsigned long long)base, nimp, nrun, (unsigned long)took, code == STILL_ACTIVE ? -1 : (int)code);
+    return ok ? 0 : 2;
+}
+
 int main(int argc, char **argv) {
-    DWORD tmo = 15000; int a = 1, rebuild = 1, nimp = 0, nrun = 0, nstolen = 0;
+    DWORD tmo = 15000; int a = 1, rebuild = 1, plain = 0, nimp = 0, nrun = 0, nstolen = 0;
     for (; a + 1 < argc && argv[a][0] == '-'; a++) {
         if (!strcmp(argv[a], "-t") && a + 2 < argc) tmo = (DWORD)atoi(argv[++a]);
         else if (!strcmp(argv[a], "-n")) rebuild = 0;   /* raw dump, imports exactly as found in memory */
+        else if (!strcmp(argv[a], "-w")) plain = 1;    /* watch without a debugger */
         else break;
     }
-    if (argc - a != 2) { fprintf(stderr, "usage: oepdump [-t ms] [-n] <target.exe> <out.exe>\n"); return 1; }
+    if (argc - a != 2) { fprintf(stderr, "usage: oepdump [-t ms] [-n] [-w] <target.exe> <out.exe>\n"); return 1; }
+    if (plain) return watch_only(argv[a], argv[a + 1], tmo, rebuild);
     STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; DEBUG_EVENT e;
     /* DEBUG_PROCESS, not ONLY_THIS: an L5 loader hands off to a child process and exits, and the OEP event is in the child */
     if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
@@ -677,22 +721,26 @@ int main(int argc, char **argv) {
             if (!st || va < base || va - base >= simg || !st[pg]) break;
             cont = DBG_CONTINUE;
             if (r->ExceptionInformation[0] == 1) { st[pg] = WRITTEN; nw++; protect(pg, PAGE_READWRITE); }  /* RW is not executable: force_dep() */
-            else if (va == (DWORD_PTR)r->ExceptionAddress) {                                   /* execute */
+            else if (r->ExceptionInformation[0] == 8 || va == (DWORD_PTR)r->ExceptionAddress) {   /* execute. The two differ when an instruction runs over into this page */
                 if (st[pg] == WRITTEN && incb) {                                              /* callee page of a TLS callback */
                     if (nrelax < 256) relax[nrelax++] = pg;
                     protect(pg, PAGE_EXECUTE_READWRITE);
+                } else if (st[pg] == WRITTEN && va != (DWORD_PTR)r->ExceptionAddress) {           /* running on from the page before, so not a start */
+                    protect(pg, PAGE_EXECUTE_READWRITE); st[pg] = UNTRACKED;
                 } else if (st[pg] == WRITTEN && (is_tls_cb(va) || called_as_cb(e.dwThreadId))) {                              /* CRT or program TLS callback, not the OEP */
                     DWORD_PTR rv;
                     if (set_dr0(e.dwThreadId, &rv)) { incb = 1; nrelax = 0; relax[nrelax++] = pg; protect(pg, PAGE_EXECUTE_READWRITE); ncb++; }
                     else { hit = 1; oep = va; }                                               /* no DR support: fall back to first exec */
+                } else if (st[pg] == WRITTEN && cur == &ps[0] && from_ep(e.dwThreadId, va) != va) { hit = 1; oep = ep_va;   /* asked first: a call pushes, which looks like a live stub to the 64-bit check */
                 } else if (st[pg] == WRITTEN && cur == &ps[0] && frame_live(e.dwThreadId)) {      /* a later stage of the stub */
                     protect(pg, PAGE_EXECUTE_READWRITE); st[pg] = UNTRACKED;                      /* ponytail: misses an OEP sharing this page */
                 } else if (st[pg] == WRITTEN && engine(pg)) { if (!eng) eng = va; }
-                else if (st[pg] == WRITTEN) { hit = 1; oep = cur == &ps[0] ? from_ep(e.dwThreadId, va) : va; }
+                else if (st[pg] == WRITTEN) { hit = 1; oep = va; }
                 else { protect(pg, orig[pg]); st[pg] = UNTRACKED; }                            /* original code running, stop watching it */
             } else protect(pg, PAGE_READONLY);                                                 /* read of a clean page */
             break;
         }
+        case OUTPUT_DEBUG_STRING_EVENT: cont = DBG_EXCEPTION_NOT_HANDLED; break;   /* it is an exception underneath: a program that raises one expects its own handler to run */
         case EXIT_PROCESS_DEBUG_EVENT:
             exitcode = (int)e.u.ExitProcess.dwExitCode;
             if (cur == &ps[1] && (cur->plain || cur->pending) && !root_gone) { cur->plain = 1; cur->pending = 0; break; }   /* gone before it was worth watching */
