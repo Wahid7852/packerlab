@@ -60,6 +60,9 @@ h1 { font-size: clamp(40px, min(4.4vw, 7.4vh), 64px); font-weight: 900; line-hei
 .drag { position: absolute; left: 50%; bottom: 4px; translate: -50% 0; font-size: 13px; color: var(--mute); white-space: nowrap; transition: opacity .4s; pointer-events: none; }
 .stage.turned .drag, .stage.flat .drag { opacity: 0; }
 .stage.flat canvas, .stage.flat svg { display: none; }
+/* no webgl: the three parts fill the space the box would have had */
+.stage.flat .parts { display: grid; gap: 22px; padding-top: 34px; }
+.stage.flat .parts li { position: static; width: auto; }
 
 .belt { height: var(--belt-h); background: var(--belt); color: #fff; position: relative; }
 /* the rail and its rollers run behind the boxes */
