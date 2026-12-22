@@ -164,10 +164,11 @@ static void patch_peb(HANDLE th, void *tls_base) {
 
 /* A program can call VirtualProtect on its own code (Petite does, before unpacking into it), which would take our page guards off and hide every
  * write after it. So NtProtectVirtualMemory gets an int3 and calls that touch watched pages are answered here: remember the protection the
- * program asked for, keep ours on the page, report success. Other calls run for real, stepped over the int3.
+ * program asked for, keep ours on the page, report success. Other calls run for real, stepped over the int3. So do calls made from inside ntdll:
+ * that is the loader filling in imports, and its writes are not the packer's (MPRESS has its entry point and import table on one page).
  * ponytail: our own ntdll address is used for the target's (same base for every process of one boot), direct syscalls are not seen, and one
  * thread at a time is stepped. */
-static DWORD npvm, step_tid;
+static DWORD npvm, step_tid, ntlo, nthi;
 
 static void watch_protect(void) { if (npvm && !cur->npb && rd(npvm, &cur->npb, 1)) poke(npvm, 0xCC); }
 
@@ -177,7 +178,7 @@ static void on_protect(DWORD tid) {
     c.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
     if (!GetThreadContext(t, &c)) { CloseHandle(t); return; }
     int ours = 0; DWORD lo = 0, hi = 0;
-    if (rd(c.Esp, a, sizeof a) && a[1] == 0xffffffffu && rd(a[2], &b, 4) && rd(a[3], &n, 4) && n && n <= 0x10000000u && b <= 0x7fff0000u) {
+    if (rd(c.Esp, a, sizeof a) && !(a[0] >= ntlo && a[0] < nthi) && a[1] == 0xffffffffu && rd(a[2], &b, 4) && rd(a[3], &n, 4) && n && n <= 0x10000000u && b <= 0x7fff0000u) {
         lo = b & ~(PG - 1); hi = (b + n + PG - 1) & ~(PG - 1);
         for (DWORD p = lo; p < hi; p += PG) if (in_tracked(p)) { ours = 1; break; }
     }
@@ -485,7 +486,8 @@ int main(int argc, char **argv) {
     STARTUPINFOA si = {0}; si.cb = sizeof si; PROCESS_INFORMATION pi; DEBUG_EVENT e;
     /* DEBUG_PROCESS, not ONLY_THIS: an L5 loader hands off to a child process and exits, and the OEP event is in the child */
     if (!CreateProcessA(argv[a], 0, 0, 0, 0, DEBUG_PROCESS, 0, 0, &si, &pi)) { fprintf(stderr, "createprocess %lu\n", GetLastError()); return 1; }
-    npvm = (DWORD)(DWORD_PTR)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtProtectVirtualMemory");
+    unsigned char *ntdll = (void *)GetModuleHandleA("ntdll.dll"); IMAGE_NT_HEADERS32 *nth = nt_of(ntdll, PG);
+    if (nth) { ntlo = (DWORD)(DWORD_PTR)ntdll; nthi = ntlo + nth->OptionalHeader.SizeOfImage; npvm = (DWORD)(DWORD_PTR)GetProcAddress((HMODULE)ntdll, "NtProtectVirtualMemory"); }
     ps[0].pid = pi.dwProcessId; CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
     DWORD t0 = GetTickCount(), nevt = 0, nw = 0, ncb = 0; int hit = 0, exitcode = -1, root_gone = 0; DWORD_PTR oep = 0;
     while (!hit) {

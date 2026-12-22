@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """OEP-aware dumper check under wine (dynamic-wine, smoke only). Run: .venv/bin/python tools/test_oepdump.py
 Packs every corpus program with L1..L5, dumps with build/oepdump.exe, scores against the original.
-UPX and Petite are packers that are not ours (skipped when not installed, Petite is tools/vendor/petite/petite24.zip).
+UPX, Petite and MPRESS are packers that are not ours (skipped when absent: Petite is tools/vendor/petite/petite24.zip, MPRESS samples come
+from the Windows box, results/runs/mp/bundle_mpress).
 Last check: a program that starts an ordinary child (cmd.exe) is not mistaken for a hollowed one.
 Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt (1.0 on every layer). L4 stolen bytes are put back from the trampoline."""
 import glob, json, os, shutil, subprocess, sys, tempfile, zipfile
@@ -14,6 +15,7 @@ from test_l1 import ENV, PACKER, ROOT, wine
 DUMPER = os.path.join(ROOT, "build/oepdump.exe")
 LAYERS = (("L1", []), ("L2", ["-a"]), ("L3", ["-i"]), ("L4", ["-m", "-s"]), ("L5", ["-h"]), ("UPX", None))   # UPX: a packer that is not ours
 PETITE = os.path.join(ROOT, "tools/vendor/petite/petite24.zip")
+MPRESS = os.path.join(ROOT, "results/runs/mp/bundle_mpress")
 SPAWN = b"""#include <windows.h>
 int main(void){STARTUPINFOA s={sizeof s};PROCESS_INFORMATION p;char c[]="cmd.exe /c exit";
 return CreateProcessA(0,c,0,0,0,0,0,0,&s,&p)&&WaitForSingleObject(p.hProcess,20000)==0?7:1;}"""
@@ -34,6 +36,8 @@ def one(t, src, layer, fl):
         subprocess.run(["upx", "-q", "--best", src, "-o", exe], check=True, capture_output=True)
     elif layer == "PETITE":
         wine([os.path.join(t, "petite.exe"), "-p0", "-y", "-b0", "-9", f"-oPETITE_{n}", src], t); assert os.path.exists(exe), exe
+    elif layer == "MPRESS":
+        shutil.copy(os.path.join(MPRESS, f"MPRESS_{n}"), exe); src = src.replace("corpus/build/", "corpus/build-hold/")
     else:
         subprocess.run([PACKER, "-b"] + fl + [src, exe, "5a3c91e7"], check=True, capture_output=True)
     j, out = dump(exe, t); s = score(src, out) if j["found"] and os.path.exists(out) else {}
@@ -47,7 +51,8 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     if os.path.exists(PETITE):
         zipfile.ZipFile(PETITE).extract("petite.exe", t); layers.append(("PETITE", None))
     with ThreadPoolExecutor(4) as pool:
-        res = list(pool.map(lambda a: one(t, *a), [(src, l, f) for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))) for l, f in layers]))
+        res = list(pool.map(lambda a: one(t, *a), [(src, l, f) for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))) for l, f in layers]
+                       + [(src, "MPRESS", None) for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))) if os.path.exists(os.path.join(MPRESS, "MPRESS_" + os.path.basename(src)))]))
     bad = [r for r in res if isinstance(r, tuple)]
     assert not bad, bad
     exe = os.path.join(t, "spawn.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=SPAWN, check=True)
