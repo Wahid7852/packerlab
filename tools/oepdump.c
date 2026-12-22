@@ -233,6 +233,17 @@ static int arm(int written) {
     return n;
 }
 
+/* PECompact puts its own start on top of the program's and restores the bytes there before jumping back. That page has already run, so it is no longer
+ * watched and the first thing seen is what the real start calls (MSVC: call __security_init_cookie). If the return address says so, the entry
+ * point in the file is the OEP. */
+static DWORD_PTR from_ep(DWORD tid, DWORD_PTR va) {
+    HANDLE t = OpenThread(THREAD_GET_CONTEXT, 0, tid); CONTEXT c; DWORD ret, rel; unsigned char op; DWORD_PTR r = va;
+    if (!t) return va;
+    c.ContextFlags = CONTEXT_CONTROL;
+    if (ep_va && GetThreadContext(t, &c) && rd(c.Esp, &ret, 4) && ret == ep_va + 5 && rd(ep_va, &op, 1) && op == 0xE8 && rd(ep_va + 1, &rel, 4) && ret + rel == va) r = ep_va;
+    CloseHandle(t); return r;
+}
+
 /* A program's own code is in its first executable section. Written code that starts in a later one is the packer's engine (Themida unpacks its own
  * first), so stop watching that section and wait for the real start. Returns 1 when that was done. */
 static int engine(DWORD pg) {
@@ -589,7 +600,7 @@ int main(int argc, char **argv) {
                 } else if (st[pg] == WRITTEN && cur == &ps[0] && frame_live(e.dwThreadId)) {      /* a later stage of the stub */
                     protect(pg, PAGE_EXECUTE_READWRITE); st[pg] = UNTRACKED;                      /* ponytail: misses an OEP sharing this page */
                 } else if (st[pg] == WRITTEN && engine(pg)) { if (!eng) eng = va; }
-                else if (st[pg] == WRITTEN) { hit = 1; oep = va; }
+                else if (st[pg] == WRITTEN) { hit = 1; oep = cur == &ps[0] ? from_ep(e.dwThreadId, va) : va; }
                 else { protect(pg, orig[pg]); st[pg] = UNTRACKED; }                            /* original code running, stop watching it */
             } else protect(pg, PAGE_READONLY);                                                 /* read of a clean page */
             break;

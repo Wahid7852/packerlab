@@ -30,6 +30,23 @@ static EXCEPTION_DISPOSITION __cdecl __attribute__((aligned(4096))) h(EXCEPTION_
 int main(void){DWORD fr[2];__asm__ volatile("movl %%fs:0,%%eax; movl %%eax,(%0); movl %1,4(%0); movl %0,%%fs:0; xorl %%eax,%%eax; movl %%ecx,(%%eax); movl (%0),%%eax; movl %%eax,%%fs:0"::"r"(fr),"r"(h):"eax","memory");return ok?7:1;}
 '''
 
+# PECompact's trick: the stub starts on the program's own entry point, puts the real bytes back (call into fresh code) and jumps there
+SAME = rb'''
+.text
+.globl _start
+_start: .byte 0xE9; .long stub-_start-5
+.byte 0xE9; .long done-_start-10
+.p2align 12
+stub: pushl $old; pushl $0x40; pushl $0x3000; pushl $_start; call _VirtualProtect@16
+movb $0xE8,_start; movl $fresh-_start-5,_start+1; movb $0xC3,fresh; jmp _start
+done: pushl $7; call _ExitProcess@4
+.p2align 12
+fresh: .byte 0xCC
+.p2align 12
+.data
+old: .long 0
+'''
+
 
 def dump(exe, t):
     out = exe + ".dump"; r = wine([DUMPER, exe, out], tempfile.mkdtemp(dir=t))
@@ -80,4 +97,7 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     for nx in (True, False):
         if not nx: clear_nx(exe)
         j, _ = dump(exe, t); assert j["found"] == 0 and j["exit_code"] == 7, j
+    with tempfile.TemporaryDirectory(prefix="od-") as t2:
+        exe = os.path.join(t2, "same.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SAME, check=True)
+        j, _ = dump(exe, t2); assert j["found"] == 1 and j["oep_rva"] == 0x1000, j
 print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works")
