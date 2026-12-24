@@ -12,6 +12,7 @@ match is not only a byte pattern:
   vb6     pushes the address of the project header ("VB5!"), then calls
   go      one jump to the runtime's first function
   msvc-moved  Themida replaced the msvc start with a jump to itself: right address, code gone
+  mingw-moved the same for a mingw start (our own L4 box does it), known by its untouched twin
   dotnet  not a code address: the entry method token from a CLR header whose metadata is really there
 A packer that turned the start into its own bytecode leaves nothing to find, and the answer is none."""
 import json, re, struct, sys
@@ -43,9 +44,9 @@ def find(path):
         i = m.start(); c = i + len(m.group(1))
         if b[max(0, i - 4):i] == b"\x55\x48\x89\xE5" if x64 else b[i] == 0xC7 and b[max(0, i - 3):i - 1] == b"\x83\xEC": continue   # tail of a longer opening, already counted
         t = c + 5 + I32(b, c + 1)
-        if inside(t, 16): twin.append((i, m.group(2) == b"\1", t))
-    for i, w, t in twin:   # both starts are in every mingw program, side by side and leading to the same place. Without the other one it is ordinary code
-        if w == gui and any(w != w2 and t == t2 and abs(i - i2) <= 64 for i2, w2, t2 in twin): hits.append((i, "mingw"))
+        if inside(t, 16): twin.append((i, m.group(2) == b"\1", t, c - i))
+    for i, w, t, _ in twin:   # both starts are in every mingw program, side by side and leading to the same place. Without the other one it is ordinary code
+        if w == gui and any(w != w2 and t == t2 and abs(i - i2) <= 64 for i2, w2, t2, _ in twin): hits.append((i, "mingw"))
     if not x64:
         for m in re.finditer(rb"(?=\x55\x8B\xEC(?:\x83\xC4.|\xB9.\0\0\0\x6A\0\x6A\0\x49\x75\xF9\x51?)(?:[\x53\x56\x57]|\x33\xC0|\x89\x45.){0,8}\xB8(....)\xE8....)", b, re.S):
             t = struct.unpack("<I", m.group(1))[0] - base
@@ -59,6 +60,11 @@ def find(path):
     # Themida can take the msvc start out and leave a jump into its own section, then junk up to the old length (10 bytes, 18 in 64-bit). The address
     # is still the start, the code is gone. The function before it has just ended and another one, or padding, begins right after.
     size, first = (18 if x64 else 10), pe.sections[0]; end = first.VirtualAddress + first.Misc_VirtualSize
+    # A packer that steals the first instructions of a mingw start leaves a jump out of the code there. The unused twin next to it is still whole: it
+    # gives the length of the opening and the place both lead to.
+    for i, w, t, k in twin:
+        for c in range(max(k, i - 64), min(i + 64, n - 5)):
+            if w != gui and c != i + k and b[c] in b"\xE8\xE9" and c + 5 + I32(b, c + 1) == t and b[c - k] == 0xE9 and not first.VirtualAddress <= c - k + 5 + I32(b, c - k + 1) < end: hits.append((c - k, "mingw-moved"))
     code = [(q.VirtualAddress, q.VirtualAddress + q.Misc_VirtualSize) for q in pe.sections[1:] if q.Characteristics & 0x20000000]
     for m in re.finditer(rb"(?<=[\xC3\xCC])\xE9(?=....)", b[:end], re.S):
         i = m.start(); t = i + 5 + I32(b, i + 1); after = b[i + size:i + size + 5]
@@ -70,7 +76,7 @@ def find(path):
         if inside(md, 32) and b[md:md + 4] == b"BSJB" and tok >> 24 == 6 and tok & 0xFFFFFF: hits.append((tok, "dotnet"))
     hits = sorted(set(hits)); pe.close()
     if any(h == "dotnet" for _, h in hits): hits = [x for x in hits if x[1] == "dotnet"]   # native matches in a .NET image are the packer's or a helper's
-    if any(h != "msvc-moved" for _, h in hits): hits = [x for x in hits if x[1] != "msvc-moved"]   # weakest rule, only when nothing else answers
+    if any(not h.endswith("-moved") for _, h in hits): hits = [x for x in hits if not x[1].endswith("-moved")]   # weakest rules, only when nothing else answers
     r = {"how": hits[0][1] if len(hits) == 1 else "ambiguous" if hits else "none", "matches": len(hits)}
     if len(hits) == 1: r["entry_token" if hits[0][1] == "dotnet" else "start_rva"] = hits[0][0]
     return r

@@ -28,6 +28,7 @@ cookie32, cookie64 = b"\x55\x8B\xEC\xA1" + I(B) + b"\xBF\x4E\xE6\x40\xBB", b"\x4
 msvc32 = rel(b"\xE8", 0x1100, 0x1200) + rel(b"\xE9", 0x1105, 0x1300)
 msvc64 = b"\x48\x83\xEC\x28" + rel(b"\xE8", 0x1104, 0x1200) + b"\x48\x83\xC4\x28" + rel(b"\xE9", 0x110D, 0x1300)
 old = lambda at, w: b"\x83\xEC\x0C\xC7\x05" + I(B + 0x2000) + I(w) + rel(b"\xE8", at + 13, 0x1200)
+stolen = lambda at, to: rel(b"\xE9", at, to) + b"\xCC" * 8 + rel(b"\xE8", at + 13, 0x1200)
 new = lambda at, head, st: head + b"\x48\x8B\x05" + I(0x2000) + st + rel(b"\xE8", at + len(head) + 7 + len(st), 0x1200)
 frame, zero, one, small = b"\x55\x48\x89\xE5\x48\x83\xEC\x20", b"\xC7\0\0\0\0\0", b"\xC7\0\1\0\0\0", b"\x31\xD2\x89\x10"
 delphi = b"\x55\x8B\xEC\x83\xC4\xF0\xB8" + I(B + 0x1400) + rel(b"\xE8", 0x110B, 0x1300)
@@ -44,6 +45,7 @@ for name, arch, good, bad in (
     ("vb6", 32, {0x1100: b"\x68" + I(B + 0x1400) + rel(b"\xE8", 0x1105, 0x10F0), 0x1400: b"VB5!"}, {0x1100: b"\x68" + I(B + 0x1400) + rel(b"\xE8", 0x1105, 0x10F0)}),
     ("go", 64, {0x1100: rel(b"\xE9", 0x1100, 0x1200) + b"\xCC", 0x1200: go}, {0x1100: rel(b"\xE9", 0x1100, 0x1201) + b"\xCC", 0x1200: go}),
     ("msvc-moved", "x", {0x10FF: moved}, {0x10FF: moved[:-5] + b"\x90" * 5}),
+    ("mingw-moved", 32, {0x1100: stolen(0x1100, 0x9000), 0x1120: old(0x1120, 1)}, {0x1100: stolen(0x1100, 0x1400), 0x1120: old(0x1120, 1)}),
     ("dotnet", 32, {0x1100: clr, 0x1500: b"BSJB"}, {0x1100: clr})):
     r = planted(arch, good); assert r["how"] == name and r.get("start_rva", r.get("entry_token")) == (0x06000007 if name == "dotnet" else 0x1100), (name, arch, r)
     r = planted(arch, bad); assert r["how"] == "none", (name, "near miss", r)
