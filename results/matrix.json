@@ -45,223 +45,16 @@
    "program": "compute.exe",
    "score": {
     "dump_oep_rva": 41654,
-    "imports": 0.2045,
-    "imports_dump": 10,
-    "imports_orig": 44,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0212
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 41654,
-    "imports": 0.1731,
-    "imports_dump": 10,
-    "imports_orig": 52,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0149
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 41654,
-    "imports": 0.18,
-    "imports_dump": 10,
-    "imports_orig": 50,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5200,
-    "text_match": 0.0211
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 41652,
-    "imports": 0.2,
+    "imports": 0.2222,
     "imports_dump": 10,
     "imports_orig": 45,
     "oep_bytes_ok": false,
     "oep_ok": false,
     "orig_oep_rva": 5216,
-    "text_match": 0.0373
+    "text_match": 0.0394
    },
    "seconds": 0.0,
    "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 45750,
-    "imports": 0.1875,
-    "imports_dump": 10,
-    "imports_orig": 48,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0274
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x402e9b, which has been written to before!",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 11931,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 44,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2686
-   },
-   "seconds": 2.9,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x402c10, which has been written to before!",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 11280,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 52,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2687
-   },
-   "seconds": 4.7,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x403038, which has been written to before!",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 12344,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 50,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5200,
-    "text_match": 0.2694
-   },
-   "seconds": 5.1,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x402d90, which has been written to before!",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 11664,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 45,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2834
-   },
-   "seconds": 4.4,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x402e92, which has been written to before!",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 11922,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 48,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2767
-   },
-   "seconds": 4.0,
-   "tool": "unipacker+wx",
    "truth": {
     "key": null,
     "oep_rva": 5216
@@ -277,111 +70,42 @@
     "dump_oep_rva": 5216,
     "imports": 1.0,
     "imports_dump": 46,
-    "imports_orig": 44,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2686
-   },
-   "seconds": 3.0,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 54,
-    "imports_orig": 52,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2687
-   },
-   "seconds": 5.1,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Section hopping detected into .MPRESS1! Address: 0x401450",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 5200,
-    "imports": 1.0,
-    "imports_dump": 52,
-    "imports_orig": 50,
-    "oep_bytes_ok": true,
-    "oep_ok": true,
-    "orig_oep_rva": 5200,
-    "text_match": 0.2694
-   },
-   "seconds": 5.5,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "MPRESS",
-   "mode": "emulated",
-   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 47,
     "imports_orig": 45,
     "oep_bytes_ok": true,
     "oep_ok": true,
     "orig_oep_rva": 5216,
-    "text_match": 0.2834
+    "text_match": 1.0
    },
-   "seconds": 4.4,
+   "seconds": 2.3,
    "tool": "unipacker",
    "truth": {
     "key": null,
     "oep_rva": 5216
    },
-   "verdict": "dumped-too-early"
+   "verdict": "recovered"
   },
   {
    "layer": "MPRESS",
    "mode": "emulated",
-   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
-   "program": "res.exe",
+   "note": "Trying to execute at 0x402e9b, which has been written to before!",
+   "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 5216,
-    "imports": 1.0,
-    "imports_dump": 50,
-    "imports_orig": 48,
+    "dump_oep_rva": 11931,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 45,
     "oep_bytes_ok": true,
-    "oep_ok": true,
+    "oep_ok": false,
     "orig_oep_rva": 5216,
-    "text_match": 0.2767
+    "text_match": 1.0
    },
-   "seconds": 4.0,
-   "tool": "unipacker",
+   "seconds": 2.2,
+   "tool": "unipacker+wx",
    "truth": {
     "key": null,
     "oep_rva": 5216
    },
-   "verdict": "dumped-too-early"
+   "verdict": "oep-unrecovered"
   },
   {
    "layer": "MPRESS",
@@ -399,6 +123,75 @@
   },
   {
    "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 41654,
+    "imports": 0.1887,
+    "imports_dump": 10,
+    "imports_orig": 53,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0239
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 54,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 2.3,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x402c10, which has been written to before!",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 11280,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 2.2,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "MPRESS",
    "mode": "static",
    "note": "upx: MPRESS_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
@@ -410,6 +203,75 @@
     "oep_rva": 5216
    },
    "verdict": "no-dump"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 41654,
+    "imports": 0.1961,
+    "imports_dump": 10,
+    "imports_orig": 51,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 0.0199
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Section hopping detected into .MPRESS1! Address: 0x401450",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 5200,
+    "imports": 1.0,
+    "imports_dump": 52,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 2.3,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x403038, which has been written to before!",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 12344,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 2.6,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
   },
   {
    "layer": "MPRESS",
@@ -427,6 +289,75 @@
   },
   {
    "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 41652,
+    "imports": 0.2174,
+    "imports_dump": 10,
+    "imports_orig": 46,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0631
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 47,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 2.8,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x402d90, which has been written to before!",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 11664,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 2.6,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "MPRESS",
    "mode": "static",
    "note": "upx: MPRESS_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
@@ -438,6 +369,75 @@
     "oep_rva": 5216
    },
    "verdict": "no-dump"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 45750,
+    "imports": 0.2041,
+    "imports_dump": 10,
+    "imports_orig": 49,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0438
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Section hopping detected into .MPRESS1! Address: 0x401460",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 5216,
+    "imports": 1.0,
+    "imports_dump": 50,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": true,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 3.0,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "recovered"
+  },
+  {
+   "layer": "MPRESS",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x402e92, which has been written to before!",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 11922,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 2.9,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
   },
   {
    "layer": "MPRESS",
@@ -460,269 +460,16 @@
    "program": "compute.exe",
    "score": {
     "dump_oep_rva": 10652,
-    "imports": 0.25,
-    "imports_dump": 17,
-    "imports_orig": 44,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0069
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 10798,
-    "imports": 0.2115,
-    "imports_dump": 17,
-    "imports_orig": 52,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0094
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 10781,
-    "imports": 0.22,
-    "imports_dump": 17,
-    "imports_orig": 50,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5200,
-    "text_match": 0.0067
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 10469,
-    "imports": 0.2444,
+    "imports": 0.2667,
     "imports_dump": 17,
     "imports_orig": 45,
     "oep_bytes_ok": false,
     "oep_ok": false,
     "orig_oep_rva": 5216,
-    "text_match": 0.0066
+    "text_match": 0.0078
    },
    "seconds": 0.0,
    "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 10617,
-    "imports": 0.2292,
-    "imports_dump": 17,
-    "imports_orig": 48,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0087
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "control: the packed file itself",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 10568,
-    "imports": 0.25,
-    "imports_dump": 17,
-    "imports_orig": 44,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0064
-   },
-   "seconds": 0.0,
-   "tool": "null",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41b000, which has been written to before!",
-   "program": "compute.exe",
-   "score": {
-    "dump_oep_rva": 110592,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 44,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0069
-   },
-   "seconds": 0.4,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41b000, which has been written to before!",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 110592,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 52,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0094
-   },
-   "seconds": 0.3,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41b000, which has been written to before!",
-   "program": "gui.exe",
-   "score": {
-    "dump_oep_rva": 110592,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 50,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5200,
-    "text_match": 0.0067
-   },
-   "seconds": 0.3,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41b000, which has been written to before!",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 110592,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 45,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0066
-   },
-   "seconds": 0.3,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41c000, which has been written to before!",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 114688,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 48,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0087
-   },
-   "seconds": 0.3,
-   "tool": "unipacker+wx",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Trying to execute at 0x41b000, which has been written to before!",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 110592,
-    "imports": 0.0,
-    "imports_dump": 0,
-    "imports_orig": 44,
-    "oep_bytes_ok": false,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.0064
-   },
-   "seconds": 0.3,
-   "tool": "unipacker+wx",
    "truth": {
     "key": null,
     "oep_rva": 5216
@@ -736,36 +483,13 @@
    "program": "compute.exe",
    "score": {
     "dump_oep_rva": 41822,
-    "imports": 0.2045,
+    "imports": 0.2,
     "imports_dump": 9,
-    "imports_orig": 44,
+    "imports_orig": 45,
     "oep_bytes_ok": true,
     "oep_ok": false,
     "orig_oep_rva": 5216,
-    "text_match": 0.2686
-   },
-   "seconds": 1.6,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Section hopping detected into petite! Address: 0x40a35e",
-   "program": "files.exe",
-   "score": {
-    "dump_oep_rva": 41822,
-    "imports": 0.0962,
-    "imports_dump": 5,
-    "imports_orig": 52,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2687
+    "text_match": 1.0
    },
    "seconds": 1.4,
    "tool": "unipacker",
@@ -773,94 +497,25 @@
     "key": null,
     "oep_rva": 5216
    },
-   "verdict": "dumped-too-early"
+   "verdict": "oep-unrecovered"
   },
   {
    "layer": "PETITE",
    "mode": "emulated",
-   "note": "Section hopping detected into petite! Address: 0x40a35e",
-   "program": "gui.exe",
+   "note": "Trying to execute at 0x41b000, which has been written to before!",
+   "program": "compute.exe",
    "score": {
-    "dump_oep_rva": 41822,
-    "imports": 0.26,
-    "imports_dump": 13,
-    "imports_orig": 50,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5200,
-    "text_match": 0.2694
-   },
-   "seconds": 2.4,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5200
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Section hopping detected into petite! Address: 0x40a35c",
-   "program": "hello.exe",
-   "score": {
-    "dump_oep_rva": 41820,
-    "imports": 0.0889,
-    "imports_dump": 5,
+    "dump_oep_rva": 110592,
+    "imports": 0.0,
+    "imports_dump": 0,
     "imports_orig": 45,
-    "oep_bytes_ok": true,
+    "oep_bytes_ok": false,
     "oep_ok": false,
     "orig_oep_rva": 5216,
-    "text_match": 0.2834
+    "text_match": 0.0078
    },
-   "seconds": 2.8,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Section hopping detected into petite! Address: 0x40b35e",
-   "program": "res.exe",
-   "score": {
-    "dump_oep_rva": 45918,
-    "imports": 0.0625,
-    "imports_dump": 3,
-    "imports_orig": 48,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2767
-   },
-   "seconds": 3.0,
-   "tool": "unipacker",
-   "truth": {
-    "key": null,
-    "oep_rva": 5216
-   },
-   "verdict": "dumped-too-early"
-  },
-  {
-   "layer": "PETITE",
-   "mode": "emulated",
-   "note": "Section hopping detected into petite! Address: 0x40a35e",
-   "program": "tls.exe",
-   "score": {
-    "dump_oep_rva": 41822,
-    "imports": 0.3864,
-    "imports_dump": 17,
-    "imports_orig": 44,
-    "oep_bytes_ok": true,
-    "oep_ok": false,
-    "orig_oep_rva": 5216,
-    "text_match": 0.2793
-   },
-   "seconds": 2.6,
-   "tool": "unipacker",
+   "seconds": 0.2,
+   "tool": "unipacker+wx",
    "truth": {
     "key": null,
     "oep_rva": 5216
@@ -883,6 +538,75 @@
   },
   {
    "layer": "PETITE",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 10798,
+    "imports": 0.2264,
+    "imports_dump": 17,
+    "imports_orig": 53,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0113
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Section hopping detected into petite! Address: 0x40a35e",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 41822,
+    "imports": 0.0943,
+    "imports_dump": 5,
+    "imports_orig": 53,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 1.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x41b000, which has been written to before!",
+   "program": "files.exe",
+   "score": {
+    "dump_oep_rva": 110592,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 53,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0113
+   },
+   "seconds": 0.2,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
    "mode": "static",
    "note": "upx: PETITE_files.exe: NotPackedException: not packed by UPX",
    "program": "files.exe",
@@ -894,6 +618,75 @@
     "oep_rva": 5216
    },
    "verdict": "no-dump"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 10781,
+    "imports": 0.2353,
+    "imports_dump": 17,
+    "imports_orig": 51,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 0.0077
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Section hopping detected into petite! Address: 0x40a35e",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 41822,
+    "imports": 0.2549,
+    "imports_dump": 13,
+    "imports_orig": 51,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 1.0
+   },
+   "seconds": 1.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x41b000, which has been written to before!",
+   "program": "gui.exe",
+   "score": {
+    "dump_oep_rva": 110592,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 51,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5200,
+    "text_match": 0.0077
+   },
+   "seconds": 0.3,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5200
+   },
+   "verdict": "dumped-too-early"
   },
   {
    "layer": "PETITE",
@@ -911,6 +704,75 @@
   },
   {
    "layer": "PETITE",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 10469,
+    "imports": 0.2609,
+    "imports_dump": 17,
+    "imports_orig": 46,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0059
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Section hopping detected into petite! Address: 0x40a35c",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 41820,
+    "imports": 0.1087,
+    "imports_dump": 5,
+    "imports_orig": 46,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 1.3,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x41b000, which has been written to before!",
+   "program": "hello.exe",
+   "score": {
+    "dump_oep_rva": 110592,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 46,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0059
+   },
+   "seconds": 0.2,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
    "mode": "static",
    "note": "upx: PETITE_hello.exe: NotPackedException: not packed by UPX",
    "program": "hello.exe",
@@ -925,6 +787,75 @@
   },
   {
    "layer": "PETITE",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 10617,
+    "imports": 0.2449,
+    "imports_dump": 17,
+    "imports_orig": 49,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0091
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Section hopping detected into petite! Address: 0x40b35e",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 45918,
+    "imports": 0.0612,
+    "imports_dump": 3,
+    "imports_orig": 49,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 1.5,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x41c000, which has been written to before!",
+   "program": "res.exe",
+   "score": {
+    "dump_oep_rva": 114688,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 49,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0091
+   },
+   "seconds": 0.4,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
    "mode": "static",
    "note": "upx: PETITE_res.exe: NotPackedException: not packed by UPX",
    "program": "res.exe",
@@ -936,6 +867,75 @@
     "oep_rva": 5216
    },
    "verdict": "no-dump"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "control: the packed file itself",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 10568,
+    "imports": 0.2667,
+    "imports_dump": 17,
+    "imports_orig": 45,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0069
+   },
+   "seconds": 0.0,
+   "tool": "null",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Section hopping detected into petite! Address: 0x40a35e",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 41822,
+    "imports": 0.3778,
+    "imports_dump": 17,
+    "imports_orig": 45,
+    "oep_bytes_ok": true,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 1.0
+   },
+   "seconds": 1.4,
+   "tool": "unipacker",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "oep-unrecovered"
+  },
+  {
+   "layer": "PETITE",
+   "mode": "emulated",
+   "note": "Trying to execute at 0x41b000, which has been written to before!",
+   "program": "tls.exe",
+   "score": {
+    "dump_oep_rva": 110592,
+    "imports": 0.0,
+    "imports_dump": 0,
+    "imports_orig": 45,
+    "oep_bytes_ok": false,
+    "oep_ok": false,
+    "orig_oep_rva": 5216,
+    "text_match": 0.0069
+   },
+   "seconds": 0.2,
+   "tool": "unipacker+wx",
+   "truth": {
+    "key": null,
+    "oep_rva": 5216
+   },
+   "verdict": "dumped-too-early"
   },
   {
    "layer": "PETITE",

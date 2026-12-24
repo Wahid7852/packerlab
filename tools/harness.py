@@ -138,6 +138,8 @@ def main():
         for layer in a.layers.split(","):
             for src in sorted(glob.glob(os.path.join(ROOT, "corpus/build/*.exe"))):
                 name = os.path.basename(src)
+                if layer in ("MPRESS", "PETITE"):  # these boxes were packed from the live corpus, so that build is the answer key
+                    src = os.path.join(ROOT, "corpus/build-hold", name)
                 packed = os.path.join(work, f"{layer}_{name}")
                 info = pack(layer, src, packed)
                 if info is None:
