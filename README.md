@@ -16,6 +16,28 @@ packerlab builds its own boxes and puts harmless programs, also built here, insi
 
 On the site you pick a tool and a box. A scan colours each part of the program green if the tool got it out and orange if it is still hidden, and the lid lifts when the box is opened. The full table of every tool on every box is below it.
 
+## On real malware
+
+The boxes are where a failure can be explained. To see whether the unpacker is any use outside them, I ran it on 470 real packed samples, in offline virtual machines that were reset before every file. None of those files is stored here.
+
+| Packer (as labelled) | Samples | `oepdump` | `pe-sieve` |
+|---|---|---|---|
+| Themida | 186 | 160 (86%) | 57 (31%) |
+| VMProtect | 119 | 68 (57%) | 37 (31%) |
+| ASPack | 69 | 50 (72%) | 34 (49%) |
+| MPRESS | 62 | 53 (85%) | 22 (35%) |
+| PECompact | 24 | 21 | 20 |
+| Enigma | 10 | 7 | 3 |
+| **all** | **470** | **359 (76%)** | **173 (37%)** |
+
+A sample counts when readable program code came out. Real malware has no answer key, so this does not say that every byte is right or that the dump runs, and code that Themida or VMProtect turned into their own bytecode stays that way. The samples and the scoring rule were fixed before the run. More in [Limits](#limits).
+
+45 of the 470 never started, because the virtual machines are a bare Windows 10 without the runtime DLLs those programs need. With Microsoft's DLLs added, `oepdump` opened 37 of the 45 and `pe-sieve` 24. The other 8 still lacked some DLL. Counting those, it is 396 (84%) against 197 (42%). The first number is the one fixed before the run.
+
+## Download
+
+[Releases](https://github.com/Wahid7852/packerlab/releases) has `oepdump.exe`, `oepdump64.exe` and 30 packed test programs with their originals. Antivirus may flag them: the programs are packed on purpose, and an unpacker controls and reads another process. `oepdump` **runs** the file you give it, so use it on malware only inside an offline VM you can reset.
+
 ### Names used here
 
 | Name | What it is |
@@ -127,10 +149,14 @@ The same programs were held open in a sandbox while its whole memory was saved, 
 - `unlicense` 0.4.0, a public unpacker made for Themida, was run on the same 36 Themida samples. It uses no debugger. It gave readable code for 10, all of them among the 19 `oepdump` opens. On two samples whose code was never hidden it recovered the import list, 3 names before and about 90 after. It never reached the start of 13 within 90 seconds, 8 refused the helper it injects, and 3 could not be started. Eight of the failures were run again alone, one copy each, and none opened. The release is from 2023 and the test machine runs a much newer Windows, which may cost it some. Of the 10 start addresses it named, 4 match the compiler's start code and we already had those. The rest are ordinary functions, so the real start was probably turned into Themida's own bytecode.
 - `find_start.py` reads a dump and looks for the few instructions every compiler puts at the start of a program (Visual C++, mingw, Delphi, Visual Basic 6, Go), or the entry method of a .NET program. On the same 71 samples it names a start for 24, and 23 of those are not visible in the packed file. Where the debugger also found one, the two agree 8 times out of 8. For three Themida samples, all the same program, Themida had replaced the start with a jump to itself: the address is right, the code there is gone. In 64-bit Themida samples it usually finds nothing. L4 steals the first bytes of our own programs, so it finds nothing there either.
 - Blind test: 150 more real samples that nobody looked at while the tools were written, picked by packer detection rules, with the list and the scoring rule fixed before the run. `oepdump` got readable code out of 59 (39%), `pe-sieve` out of 34. It opened 26 that `pe-sieve` did not, `pe-sieve` opened 1 that it did not. The 59 files are about 45 different programs, because 12 of the PECompact ones are the same program.
-- 77 of those 150 already had readable code before any tool touched them, and apart from one they count as not opened. When we looked afterwards, 54 of them hold ordinary unpacked code, so the detection rule had matched something else in the file. The other 23 are mostly scrambled with some code in between, which our rule cannot score. On the 73 files that were locked to begin with, `oepdump` has 58 and `pe-sieve` 34: Themida 17 of 25, PECompact 25 of 28, ASPack 8 of 8, MPRESS 5 of 5, VMProtect 2 of 5, Enigma 1 of 2. That split was made after the run, so 59 of 150 is the number to quote.
+- 77 of those 150 already had readable code before any tool touched them, and apart from one they count as not opened. When we looked afterwards, 54 of them hold ordinary unpacked code, so the detection rule had matched something else in the file. The other 23 are mostly scrambled with some code in between, which our rule cannot score. On the 73 files that were locked to begin with, `oepdump` has 58 and `pe-sieve` 34: Themida 17 of 25, PECompact 25 of 28, ASPack 8 of 8, MPRESS 5 of 5, VMProtect 2 of 5, Enigma 1 of 2. That split was made after the run, so for the blind test 59 of 150 is the number to quote. The large run fixed the split beforehand.
 - The blind test also found a fault in our debugger mode. In 20 samples both it and `find_start.py` name a start. They agree on 14. In the other 6 the compiler's start code sits at the address `find_start.py` gives and the debugger stopped somewhere later. The debugger only traps pages it saw being written, so a start on a page the packer also runs from slips past. `find_start.py --fix` puts the right address into the dump when it recognises the compiler's start code. On 248 dumps of our own programs it kept all 119 correct starts, repaired 72 wrong ones and gave no answer on 57.
 - The first blind run was thrown away: one sample infects files and overwrote other samples' results. The second run used a fresh sandbox per batch with planted files to catch that. Four samples still overwrote files, each alone in its own sandbox, and one did not finish. None of those five count as opened.
-- It can be wrong. On 1,227 ordinary programs from a Windows 11 machine it answered 1,144 times and was right 1,131 times (98.9%). Most of the 13 misses are Microsoft's own licensing tools, which run something else before the compiler's start.
+- Large run: 1,106 samples from MalwareBazaar, drawn by packer label. 612 had readable code before any tool touched them and 24 were DLLs, so 470 were left. They ran on Windows 10 in Hyper-V machines with no network, each run from a clean checkpoint. 189 opened only with `oepdump`, 3 only with `pe-sieve`. The 359 files are 290 different programs, and the 21 PECompact ones only 8, so no percentage is given there.
+- The packer names in that table are the labels the files came with. 21 of the 470 do not match the rule behind their label. Without them it is 342 and 163 of 449.
+- Of the 111 that `oepdump` missed, 45 lacked a DLL and one more needed a function its DLL did not have, 11 are files Windows refuses to start, 9 had a result that was overwritten or not finished, and 45 are misses of the tool or wins of the packer.
+- The 71 samples were run again in the same virtual machines: `oepdump` 29, `pe-sieve` 19, so the change from Windows Sandbox made little difference.
+- `find_start.py` can be wrong. On 1,227 ordinary programs from a Windows 11 machine it answered 1,144 times and was right 1,131 times (98.9%). Most of the 13 misses are Microsoft's own licensing tools, which run something else before the compiler's start.
 
 ## Tests
 
