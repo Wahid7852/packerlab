@@ -104,10 +104,27 @@ Programs fully recovered, out of those tried:
 | `pe-sieve` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
 | `mal_unpack` (live) | 0/6 | 0/6 | 0/6 | 0/6 | 6/6 | 0/6 | 0/5 | 0/6 |
 | `unipacker`, write-then-execute on (emulated) | 6/6 | 6/6 | 0/6 | 0/6 | | 0/6 | 0/5 | 0/6 |
-| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | 0/5 | 0/6 |
+| `unipacker`, default (emulated) | 0/6 | 0/6 | 0/6 | 0/6 | | 0/6 | 5/5 | 0/6 |
 | `upx -d` (static) | 0/6 | 0/6 | 0/6 | 0/6 | | 6/6 | 0/5 | 0/6 |
 
 Every row carries its mode (`static`, `emulated`, `dynamic-wine`, `live`). Only `live`, a run on real Windows, is final. A blank cell was not tried. `oepdump` has a head start, see [Limits](#limits).
+
+Correction, 2026-12-24: this table used to say 0/5 for `unipacker` on MPRESS. That was our mistake. Its dumps were compared with a slightly different build of the same programs. It recovers all five.
+
+### Why they fail
+
+Each failure was run again with one thing changed. If it then succeeds, that thing was the cause (`results/causes.json`, made with `tools/live_cause.py` and `tools/cause_emu.py`).
+
+| Tool | What was changed | Result |
+|---|---|---|
+| `pe-sieve`, `mal_unpack` (live) | the real entry point is written into the running program's header | L1, L2, L3, UPX and MPRESS go from 0 to 29 of 29, for each tool |
+| both, on L4 | the same, and the first instructions are left in place | 0 to 6 of 6. The second decrypt layer alone stops neither tool |
+| both, on Petite | the same, plus the most thorough import mode and the import trampolines undone | 0 to 6 of 6. Without undoing the trampolines, 0 |
+| `mal_unpack`, no dump at all on 10 boxes | `/hooks` switched on | a dump for all 10, then the same causes as above |
+| `unipacker` (emulated), UPX | TLS callbacks removed before packing | 0 to 6 of 6 |
+| `unipacker` (emulated), stopped at the wrong place | told the real entry point | L1 and L2 with default settings and MPRESS with write-then-execute on all recover |
+
+These tests use the known answer, so they explain a failure. They are not a way to unpack an unknown file.
 
 ## Packer layers
 
