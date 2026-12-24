@@ -9,6 +9,7 @@ Asserts the OEP is found exactly (oep_ok), code matches and imports are rebuilt 
 import glob, json, os, shutil, struct, subprocess, sys, tempfile, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
+import pefile
 from score import score
 from steal import steal_len
 from test_l1 import ENV, PACKER, ROOT, wine
@@ -75,8 +76,20 @@ int main(void) {
 '''
 
 
-def dump(exe, t):
-    out = exe + ".dump"; r = wine([DUMPER, exe, out], tempfile.mkdtemp(dir=t))
+# a program that decodes nothing but changes its first section and then wipes its own header in memory, so that dumpers find no PE there
+WIPE = b'''#include <windows.h>
+#include <string.h>
+__attribute__((noinline)) int pad(int x){volatile int y=x;for(int i=0;i<50;i++)y=y*3+i;return y;}
+int main(void){DWORD o;char *b=(char*)GetModuleHandleA(0);VirtualProtect((void*)pad,64,PAGE_EXECUTE_READWRITE,&o);memset((void*)pad,0x90,16);
+VirtualProtect(b,4096,PAGE_READWRITE,&o);memset(b,0,4096);Sleep(4000);return 0;}'''
+
+# the same trick inside a stub, before it jumps to the program: SAME plus the wipe
+SAMEW = SAME.replace(b"movb $0xE8,_start", b"pushl $old; pushl $4; pushl $4096; pushl $___ImageBase; call _VirtualProtect@16\nmovl $___ImageBase,%edi; xorl %eax,%eax; movl $1024,%ecx; rep stosl\nmovb $0xE8,_start")
+assert SAMEW != SAME
+
+
+def dump(exe, t, *fl):
+    out = exe + ".dump"; r = wine([DUMPER, *fl, exe, out], tempfile.mkdtemp(dir=t))
     try: return json.loads(r.stdout.strip().splitlines()[-1]), out
     except Exception: return {"found": 0}, out
 
@@ -129,7 +142,11 @@ with tempfile.TemporaryDirectory(prefix="od-") as t:
     with tempfile.TemporaryDirectory(prefix="od-") as t2:
         exe = os.path.join(t2, "same.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SAME, check=True)
         j, _ = dump(exe, t2); assert j["found"] == 1 and j["oep_rva"] == 0x1000, j
+        exe = os.path.join(t2, "samew.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SAMEW, check=True)
+        j, out = dump(exe, t2); assert j["found"] == 1 and j["oep_rva"] == 0x1000 and pefile.PE(out).FILE_HEADER.NumberOfSections, j
+        exe = os.path.join(t2, "wipe.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-O2", "-x", "c", "-", "-o", exe], input=WIPE, check=True)
+        j, out = dump(exe, t2, "-w"); assert j["code_only"] == 1 and j["imports_rebuilt"] > 20 and pefile.PE(out).FILE_HEADER.NumberOfSections, j
     with tempfile.TemporaryDirectory(prefix="od-") as t2:
         exe = os.path.join(t2, "span.exe"); subprocess.run(["i686-w64-mingw32-gcc", "-nostdlib", "-x", "assembler", "-", "-o", exe, "-Wl,-e,_start", "-lkernel32"], input=SPAN, check=True)
         j, _ = dump(exe, t2); assert j["exit_code"] == 7, j
-print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works, debugger not seen")
+print(f"ok oepdump: OEP found exactly on all {sum(r is True for r in res)} packed samples under wine, ordinary child ignored, own exception handler works, debugger not seen, wiped header put back")

@@ -596,10 +596,13 @@ static int repair_stolen(unsigned char *m, DWORD size, DWORD oep) {
 }
 
 /* the live image becomes the file: file alignment = section alignment, raw = virtual, entry = OEP */
+static unsigned char hdr0[PG];   /* the header as it was before the program ran */
 static int dump(const char *path, DWORD oep_rva, int rebuild, int *nimp, int *nrun, int *nstolen) {
     unsigned char *m = calloc(simg, 1); if (!m) return 0;
     for (DWORD p = 0; p < simg; p += PG) rd(base + p, m + p, PG); /* unreadable page stays zero */
-    NTH *nt = nt_of(m, simg); if (!nt) { free(m); return 0; }
+    NTH *nt = nt_of(m, simg), *was = nt_of(hdr0, PG);
+    if (was && (!nt || !nt->FileHeader.NumberOfSections)) { memcpy(m, hdr0, PG); nt = nt_of(m, simg); }   /* wiped to stop dumpers */
+    if (!nt) { free(m); return 0; }
     nt->OptionalHeader.AddressOfEntryPoint = oep_rva;
     *nstolen = repair_stolen(m, simg, oep_rva);
     nt->OptionalHeader.FileAlignment = nt->OptionalHeader.SectionAlignment;
@@ -630,7 +633,7 @@ static int watch_only(char *exe, const char *out, DWORD tmo, int rebuild) {
 #else
         peb = c.Ebx;
 #endif
-        if (rd(peb + 2 * SL, &base, SL) && rd(base, h, PG) && (nt = nt_of(h, PG)) && nt->FileHeader.NumberOfSections) ok = 1;
+        if (rd(peb + 2 * SL, &base, SL) && rd(base, h, PG) && (nt = nt_of(h, PG)) && nt->FileHeader.NumberOfSections) { ok = 1; memcpy(hdr0, h, PG); }
     }
     if (ok) {
         IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt); simg = nt->OptionalHeader.SizeOfImage;
@@ -691,6 +694,7 @@ int main(int argc, char **argv) {
                 cur = &ps[nps]; DWORD got; if (e.u.CreateProcessInfo.hFile) ReadFile(e.u.CreateProcessInfo.hFile, cur->fhdr, PG, &got, 0); cur->pid = e.dwProcessId; hp = e.u.CreateProcessInfo.hProcess; base = (DWORD_PTR)e.u.CreateProcessInfo.lpBaseOfImage;
                 patch_peb(e.u.CreateProcessInfo.hThread, e.u.CreateProcessInfo.lpThreadLocalBase);
                 force_dep(); if (nps == 0) watch_ep();                    /* before arm(), which makes the page unreadable */
+                if (nps == 0) rd(base, hdr0, PG);   /* the child's header is replaced later, so its first one is no use */
                 if (nps == 0) cur->armed = arm(0); else cur->pending = 1;   /* child: its image is replaced after this event, arm at its first breakpoint or second DLL load */
                 set_hooks(); nps++;
             }
@@ -763,6 +767,7 @@ out:;
     int child = hit && cur == &ps[1], armed = cur->armed;
     DWORD_PTR rbase = base;
     if (!hit && eng && cur == &ps[0]) { hit = only = 1; oep = eng; }   /* the program itself never started: dump what there is, and say so */
+    if (child) memset(hdr0, 0, PG);
     if (hit) { restore_all(); hit = dump(argv[a + 1], (DWORD)(oep - base), rebuild, &nimp, &nrun, &nstolen); }
     for (int i = 0; i < nps; i++) if (!(i == 0 && root_gone)) TerminateProcess(ps[i].h, 0);
     printf("{\"found\":%d,\"engine_only\":%d,\"child\":%d,\"oep_rva\":%lu,\"base\":%llu,\"tracked_pages\":%d,\"written_faults\":%lu,\"tls_callbacks_skipped\":%lu,\"stolen_repaired\":%d,\"imports_rebuilt\":%d,\"import_runs\":%d,\"debugger_checks\":%lu,\"events\":%lu,\"exit_code\":%d}\n",
