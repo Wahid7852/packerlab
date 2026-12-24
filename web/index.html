@@ -64,11 +64,17 @@
     <div class="scroll"><table id="table"></table></div>
     <p class="small">the tool i built was written while looking at these boxes, so it has a head start. read this as which tricks stop which tools, not as a league table. <a href="../results/matrix.json">raw results (json)</a></p>
   </section>
+
+  <section class="all" id="real">
+    <h2>and on real malware</h2>
+    <p>the boxes are my own, so i also ran my unpacker, oepdump, on 470 real packed samples in offline virtual machines. it got readable code out of 359 of them (76%). pe-sieve, a well known free tool, got 173 (37%).</p>
+    <p class="small">readable is not the same as complete. it means program code came out, not that the result runs. 45 samples never started because the test machine lacked a file they need. with those files added it is 396 against 197. <a href="https://github.com/Wahid7852/packerlab#on-real-malware">numbers per packer</a></p>
+  </section>
 </main>
 
 <footer>
   <span>packerlab</span>
-  <p>every test program is harmless and written by me. no real malware is in this project.</p>
+  <p>every test program here is harmless and written by me. no malware is stored here. the real samples ran on a separate machine, offline.</p>
   <a href="https://github.com/Wahid7852/packerlab#readme">how i built it</a>
   <a href="https://github.com/Wahid7852/packerlab">code on github</a>
 </footer>
