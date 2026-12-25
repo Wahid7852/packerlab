@@ -30,6 +30,16 @@ The boxes are where a failure can be explained. To see whether the unpacker is a
 | Enigma | 10 | 7 | 3 |
 | **all** | **470** | **359 (76%)** | **173 (37%)** |
 
+**Do not read this as "`oepdump` unpacks twice as well".** Most of the gap is timing. `oepdump` saves the program as soon as its code appears, usually within half a second. I started `pe-sieve` after a fixed 20 seconds, and many samples had quit by then:
+
+| | Samples | `oepdump` | `pe-sieve` |
+|---|---|---|---|
+| still running after 20 seconds | 195 | 175 | 173 |
+| quit before that | 218 | 184 | 0 |
+| never started | 57 | 0 | 0 |
+
+On samples that were still there, the two are equal. `oepdump` also gets two tries, with and without its debugger. Alone they open 282 and 295. I added this split on 2026-12-25, the table above stood here without it before.
+
 A sample counts when readable program code came out. Real malware has no answer key, so this does not say that every byte is right or that the dump runs, and code that Themida or VMProtect turned into their own bytecode stays that way. The samples and the scoring rule were fixed before the run. More in [Limits](#limits).
 
 45 of the 470 never started, because the virtual machines are a bare Windows 10 without the runtime DLLs those programs need. With Microsoft's DLLs added, `oepdump` opened 37 of the 45 and `pe-sieve` 24. The other 8 still lacked some DLL. Counting those, it is 396 (84%) against 197 (42%). The first number is the one fixed before the run.

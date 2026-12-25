@@ -5,6 +5,8 @@ Everything behind the short list of [limits](../README.md#limits): what was run,
 ## The large run, 470 real samples
 
 - Large run: 1,106 samples from MalwareBazaar, drawn by packer label. 612 had readable code before any tool touched them and 24 were DLLs, so 470 were left. They ran on Windows 10 in Hyper-V machines with no network, each run from a clean checkpoint. 189 opened only with `oepdump`, 3 only with `pe-sieve`. The 359 files are 290 different programs, and the 21 PECompact ones only 8, so no percentage is given there.
+- Correction, 2026-12-25: the comparison was missing its main cause. `pe-sieve` was started 20 seconds after the sample, and 218 of the 470 had quit by then. `oepdump` opened 184 of those, `pe-sieve` could open none. Of the 195 that were still running they opened 175 and 173. So the gap shows when each tool looked, not which one unpacks better.
+- Correction, 2026-12-25: 56 of the 612 files taken out as readable were locked. In a large scrambled section enough random bytes look like calls to pass the test. The 470 and their results do not change when such chance hits are subtracted.
 - The packer names in that table are the labels the files came with. 21 of the 470 do not match the rule behind their label. Without them it is 342 and 163 of 449.
 - Of the 111 that `oepdump` missed, 45 lacked a DLL and one more needed a function its DLL did not have, 11 are files Windows refuses to start, 9 had a result that was overwritten or not finished, and 45 are misses of the tool or wins of the packer.
 - The large run holds up when repeated. 200 of the 470, drawn before the run, went through both tools two more times. `oepdump` gave the same answer all three times for 198 of them and `pe-sieve` for 199.
