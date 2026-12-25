@@ -1,5 +1,6 @@
 {
  "mal_unpack32.zip": {"version": "1.0", "source": "https://github.com/hasherezade/mal_unpack/releases/tag/1.0", "sha256": "623afebcd986a2ef8959a16f102d81400dabe6ceeda0c2eb5e892eea8838aefe"},
+ "mal_unpack64.zip": {"version": "1.0", "source": "https://github.com/hasherezade/mal_unpack/releases/tag/1.0, kept on the Windows test box only", "sha256": "2ff766297c088e6a24b2ff9d92a11fc7585fe8c8444668161cd1e9875fb373a1"},
  "mpress.exe": {"version": "2.19", "source": "MATCODE (discontinued), copy kept on the Windows test box, not vendored", "sha256": "2852680c94a9d68cdab285012d9328a1ceca290db60c9e35155c2bb3e46a41b4"},
  "go-winpmem_signed.exe": {"version": "4.1.dev1 (1.0-rc2)", "source": "https://github.com/Velocidex/WinPmem/releases/tag/v4.1.dev1", "sha256": "86691bb4af2c17dd9ec4834c04a99ad51e04f780a07d1b05bc382a5d1892e0c4"},
  "petite24.zip": {"version": "2.4", "source": "https://www.un4seen.com/petite/", "sha256": "8f763b54d0f952573ec7d4ded9799e2e327ffb5b855c715fe1544aa2ae3f46a1"},
