@@ -20,40 +20,33 @@ On the site you pick a tool and a box. A scan colours each part of the program g
 
 The boxes are where a failure can be explained. To see whether the unpacker is any use outside them, I ran it on 470 real packed samples, in offline virtual machines that were reset before every file. None of those files is stored here.
 
-| Packer (as labelled) | Samples | `oepdump` | `pe-sieve` |
-|---|---|---|---|
-| Themida | 186 | 160 (86%) | 57 (31%) |
-| VMProtect | 119 | 68 (57%) | 37 (31%) |
-| ASPack | 69 | 50 (72%) | 34 (49%) |
-| MPRESS | 62 | 53 (85%) | 22 (35%) |
-| PECompact | 24 | 21 | 20 |
-| Enigma | 10 | 7 | 3 |
-| **all** | **470** | **359 (76%)** | **173 (37%)** |
+The fair rival is `mal_unpack`, built on `pe-sieve` by the same author. Like `oepdump` it starts the sample itself and watches from the first moment. Both got two tries. `pe-sieve` got one look at the running program, after 1 second or after 20:
 
-**Do not read this as "`oepdump` unpacks twice as well".** Most of the gap is timing. `oepdump` saves the program as soon as its code appears, usually within half a second. I started `pe-sieve` after a fixed 20 seconds, and many samples had quit by then:
+| Packer (as labelled) | Samples | `oepdump` | `mal_unpack` | `pe-sieve`, 1 s | `pe-sieve`, 20 s |
+|---|---|---|---|---|---|
+| Themida | 186 | 160 (86%) | 112 (60%) | 98 (53%) | 57 (31%) |
+| VMProtect | 119 | 68 (57%) | 63 (53%) | 42 (35%) | 37 (31%) |
+| ASPack | 69 | 50 (72%) | 48 (70%) | 39 (57%) | 34 (49%) |
+| MPRESS | 62 | 53 (85%) | 41 (66%) | 36 (58%) | 22 (35%) |
+| PECompact | 24 | 21 | 22 | 20 | 20 |
+| Enigma | 10 | 7 | 6 | 5 | 3 |
+| **all** | **470** | **359 (76%)** | **292 (62%)** | **240 (51%)** | **173 (37%)** |
 
-| | Samples | `oepdump` | `pe-sieve` |
+`oepdump` is ahead by 67 samples, nearly all of them Themida (48) and MPRESS (12), and mostly samples that quit within a second. On the other four packers the two are about level. With one try each they are close too, 295 for `oepdump` without its debugger and 276 for `mal_unpack` with `/hooks`.
+
+**The last column is my mistake, not a weakness of `pe-sieve`.** It was the comparison I had fixed before the run: start the sample, wait 20 seconds, look. By then 218 samples had quit:
+
+| | Samples | `oepdump` | `pe-sieve`, 20 s |
 |---|---|---|---|
 | still running after 20 seconds | 195 | 175 | 173 |
 | quit before that | 218 | 184 | 0 |
 | never started | 57 | 0 | 0 |
 
-On samples that were still there, the two are equal. `oepdump` also gets two tries, with and without its debugger. Alone they open 282 and 295. I added this split on 2026-12-25, the table above stood here without it before.
-
-So I ran a fairer rival on the same 470: `mal_unpack`, by the author of `pe-sieve` and built on it. It starts the sample itself and watches from the first moment. It also got two tries, with its default settings (151) and with `/hooks` (276).
-
-| | Opened, of 470 |
-|---|---|
-| `oepdump`, two tries | 359 (76%) |
-| `mal_unpack`, two tries | 292 (62%) |
-| `pe-sieve` after 1 second | 240 (51%) |
-| `pe-sieve` after 20 seconds, the run above | 173 (37%) |
-
-That closes 119 of the 186 samples between 359 and 173. The 67 that stay are mostly samples that quit within a second. With one try each, `mal_unpack` with `/hooks` (276) and `oepdump` without its debugger (295) are close.
+On samples that were still there, the two are equal. Until 2026-12-26 this section opened with 359 against 173. How that was found is in the [history](docs/HISTORY.md).
 
 A sample counts when readable program code came out. Real malware has no answer key, so this does not say that every byte is right or that the dump runs, and code that Themida or VMProtect turned into their own bytecode stays that way. The samples and the scoring rule were fixed before the run. More in [Limits](#limits).
 
-45 of the 470 never started, because the virtual machines are a bare Windows 10 without the runtime DLLs those programs need. With Microsoft's DLLs added, `oepdump` opened 37 of the 45 and `pe-sieve` 24. The other 8 still lacked some DLL. Counting those, it is 396 (84%) against 197 (42%). The first number is the one fixed before the run.
+45 of the 470 never started, because the virtual machines are a bare Windows 10 without the runtime DLLs those programs need. With Microsoft's DLLs added, `oepdump` opened 37 of the 45 and `pe-sieve` 24. The other 8 still lacked some DLL. Counting those, it is 396 (84%) against 197 (42%) for the look after 20 seconds. `mal_unpack` was not run with the DLLs added.
 
 ## Download
 
