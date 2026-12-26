@@ -40,6 +40,17 @@ The boxes are where a failure can be explained. To see whether the unpacker is a
 
 On samples that were still there, the two are equal. `oepdump` also gets two tries, with and without its debugger. Alone they open 282 and 295. I added this split on 2026-12-25, the table above stood here without it before.
 
+So I ran a fairer rival on the same 470: `mal_unpack`, by the author of `pe-sieve` and built on it. It starts the sample itself and watches from the first moment. It also got two tries, with its default settings (151) and with `/hooks` (276).
+
+| | Opened, of 470 |
+|---|---|
+| `oepdump`, two tries | 359 (76%) |
+| `mal_unpack`, two tries | 292 (62%) |
+| `pe-sieve` after 1 second | 240 (51%) |
+| `pe-sieve` after 20 seconds, the run above | 173 (37%) |
+
+That closes 119 of the 186 samples between 359 and 173. The 67 that stay are mostly samples that quit within a second. With one try each, `mal_unpack` with `/hooks` (276) and `oepdump` without its debugger (295) are close.
+
 A sample counts when readable program code came out. Real malware has no answer key, so this does not say that every byte is right or that the dump runs, and code that Themida or VMProtect turned into their own bytecode stays that way. The samples and the scoring rule were fixed before the run. More in [Limits](#limits).
 
 45 of the 470 never started, because the virtual machines are a bare Windows 10 without the runtime DLLs those programs need. With Microsoft's DLLs added, `oepdump` opened 37 of the 45 and `pe-sieve` 24. The other 8 still lacked some DLL. Counting those, it is 396 (84%) against 197 (42%). The first number is the one fixed before the run.
